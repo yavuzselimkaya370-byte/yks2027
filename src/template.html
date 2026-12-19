@@ -87,6 +87,16 @@ nav a.on{background:var(--card2);color:var(--ink)}
 .tk:has(input:checked){background:var(--c);color:#0e0e0f;border-color:var(--c)}
 .tk:has(input:checked) small{color:#0e0e0f}
 .tk.ok{opacity:.35;text-decoration:line-through;cursor:default}
+button.tk{color:var(--ink)}
+.tk.on{background:var(--c);color:#0e0e0f;border-color:var(--c)}.tk.on small{color:#0e0e0f}
+.kgrid{grid-template-columns:repeat(auto-fill,minmax(92px,1fr))}
+.tday{display:grid;grid-template-columns:96px 1fr;gap:8px;align-items:center;border-top:1px solid var(--line)}
+.tday .dsel{min-height:40px;padding:0 8px;font-size:14px}
+.tk[class*=ty-]{border-top:4px solid var(--tc)}
+.ty-test{--tc:var(--c)}.ty-tt{--tc:#6f8fb3}.ty-bbt{--tc:#d48c4c}.ty-efi{--tc:#c27a9a}.ty-osym{--tc:#c9a64a}.ty-den{--tc:#4e9e9e}
+.tk.on[class*=ty-]{background:var(--tc);border-color:var(--tc)}
+.tlegend{display:flex;flex-wrap:wrap;gap:6px}.tlegend .tk{min-height:30px;padding:2px 10px;font-size:13px;cursor:default}
+@media(max-width:600px){.tday{grid-template-columns:1fr}}
 button.tk.ok{opacity:.45}
 .sgrp>summary{cursor:pointer;font-weight:700;padding:8px 0;list-style:none}
 .sgrp>summary::-webkit-details-marker{display:none}
@@ -295,7 +305,7 @@ const store={
 };
 
 function elapsed(t){if(!t)return 0;const now=t.pausedAt||Date.now();return (now-t.start-(t.pausedMs||0))/1000}
-function itemState(c,it){const p=(prog[c.k]||{}).d||{};const st=p[it.id]||{};const v=st.v||[];const vd=it.v.every((_,i)=>v.includes(i));const td=!it.te||st.t;return {v,t:!!st.t,done:vd&&td,started:v.length>0||st.t}}
+function itemState(c,it){const p=(prog[c.k]||{}).d||{};const st=p[it.id]||{};const v=st.v||[];const vd=it.v.every((_,i)=>v.includes(i));const td=!(it.tl&&it.tl.length)&&!it.te||!!st.t||((it.tl||[]).length>0&&it.tl.every((_,i)=>(st.ts||[]).includes(i)));return {v,t:!!st.t,done:vd&&td,started:v.length>0||st.t}}
 function campStats(c){let done=0,rest=0;let next=null;c.items.forEach(it=>{const s=itemState(c,it);if(s.done)done++;else{rest+=it.s*(1-s.v.length/it.v.length);if(!next)next=it}});return {done,total:c.items.length,rest,next}}
 function secsBy(fn){return sessions.filter(fn).reduce((a,s)=>a+(s.sec||0),0)}
 
@@ -365,9 +375,10 @@ function timerPanel(){
   if(finishing){
     let vchk=(t.vids||[]).map(v=>`<label class="vid"><input type="checkbox" data-fv="${v.i}" checked><span>${esc(v.t)}</span></label>`).join('');
     if(t.ptests&&t.ptests.length){const all=ptests();vchk='<b>Bitirdiğin testler</b>'+t.ptests.map(id=>{const x=all.find(y=>y.id===id);return x?`<label class="vid"><input type="checkbox" data-fpt="${id}" checked><span>${esc(x.s.sh)} · Test ${x.n} <small class="mut">(${x.q} soru)</small></span></label>`:''}).join('')}
+    if(t.tsel&&t.tsel.length){const c=CAMPS.find(x=>x.k===t.k);vchk+='<b>Bitirdiğin testler</b>'+t.tsel.map(id=>{const [iid,i]=id.split(':');const ci=c.items.find(x=>x.id===iid);const tt=ci.tl[+i];return `<label class="vid"><input type="checkbox" data-ft="${id}" checked><span>${esc(ci.l)} · ${esc(tt[0])} <small class="mut">(${tt[1]} soru)</small></span></label>`}).join('')}
     if(t.bt)vchk=`<label class="vid"><input type="checkbox" id="fTopDone"><span>Bu konuyu bitirdim (${esc(t.label)})</span></label>`;
     return `<div class="tbar paused" style="${cv(t.k)}">${head}<div class="clock">${fmtClock(elapsed(t))}</div>
-    <div class="fin">${vchk&&(t.vids||[]).length?'<b>Bitirdiğin videolar</b>':''}${vchk}${t.tests?`<label class="vid"><input type="checkbox" id="fTests"><span>Testleri bitirdim (${esc(t.tests)})</span></label>`:''}
+    <div class="fin">${vchk&&(t.vids||[]).length?'<b>Bitirdiğin videolar</b>':''}${vchk}${t.tests&&!t.tsel?`<label class="vid"><input type="checkbox" id="fTests"><span>Testleri bitirdim (${esc(t.tests)})</span></label>`:''}
     <div class="two"><label>Çözülen soru<input id="fSoru" type="number" inputmode="numeric" min="0" placeholder="${t.soru?'plan: '+t.soru:''}"></label><label>Doğru<input id="fDogru" type="number" inputmode="numeric" min="0"></label></div>
     <label>Not (isteğe bağlı)<input id="fNot"></label>
     <div class="row"><button class="pri" data-act="save">Kaydet</button><button class="ghost" data-act="unfinish">Devam et</button><button class="ghost" data-act="discard">Kaydetmeden sil</button></div></div></div>`;
@@ -429,12 +440,58 @@ function viewDeneme(){
   return `<h2>Denemeler</h2><p class="mut">Sonuçları bana gönderiyorsun, ben işliyorum.</p>${rows}`;
 }
 
-const pm=it=>Math.round((it.vs||0)/60)+(+it.extra||0)+(+it.soru||0)*(+it.dps||0);
+const pm=it=>(it.part==='konu'&&it.dur!=null?+it.dur:Math.round((it.vs||0)/60))+(+it.extra||0)+(+it.soru||0)*(+it.dps||0);
 const fmtMin=m=>{m=Math.round(m);return m<60?m+' dk':Math.floor(m/60)+' sa'+(m%60?' '+m%60+' dk':'')};
 const dayLabel=d=>new Date(d+'T12:00').toLocaleDateString('tr-TR',{weekday:'long',day:'numeric',month:'long'});
 const itemInfo=(c,it)=>`<div style="display:grid;gap:6px"><small class="mut">${it.u} · ${it.v.length} video · ${fmtDur(it.s)}</small><div class="tl">${it.v.map(v=>`<span>${esc(v.t)}${v.d?' · '+Math.round(v.d/60)+' dk':''}</span>`).join('')}</div>${(it.tl&&it.tl.length)?`<small class="mut">Testler (${esc(c.tb)}) · toplam ${it.q} soru</small><div class="tl">${it.tl.map(t=>`<span>${esc(t[0])} · ${t[1]} soru</span>`).join('')}</div>`:(it.te?`<small class="mut">Test ${esc(it.te)}</small>`:'<small class="mut">Bu gün test yok</small>')}</div>`;
 const remSecs=(c,it)=>{const st=itemState(c,it);return Math.round(it.s*Math.max(0,(it.v.length-st.v.length)/it.v.length))};
 const testStr=it=>it.tl&&it.tl.length?it.tl.map(t=>t[0]).join(', ')+' ('+it.q+' soru)':it.te;
+/* soru bankası + çoklu konu seçimi */
+const TTYPE=n=>/^ÖSYM/i.test(n)?'osym':/^Deneme/i.test(n)?'den':/^Temel Tan/i.test(n)?'tt':/^Bölüm Bitirme/i.test(n)?'bbt':/^Efi/i.test(n)?'efi':'test';
+const TTN={test:'Test',tt:'Temel Tanım',bbt:'Bölüm Bitirme',efi:'Efişinado',osym:'ÖSYM',den:'Deneme'};
+const tShort=n=>n.replace(/^Temel Tanım Testi\s*/i,'TT ').replace(/^Bölüm Bitirme Testi\s*/i,'BBT ').replace(/^Efişinado Testi\s*/i,'EFİ ').replace(/^ÖSYM Test\s*/i,'ÖSYM ').replace(/^Deneme\s*/i,'D ').replace(/^Test\s*/i,'T');
+function tDone(c,it,i){const st=((prog[c.k]||{}).d||{})[it.id]||{};return !!st.t||(st.ts||[]).includes(i)}
+function campPlanned(c){const items=new Set(),tests=new Set();Object.values(plans).forEach(p=>(p.items||[]).forEach(x=>{if(x.k!==c.k||x.done)return;
+  if(x.items)x.items.forEach(id=>items.add(id));else if(x.item&&x.part!=='test')items.add(x.item);
+  if(x.tsel)x.tsel.forEach(t=>tests.add(t));else if(x.item&&x.part!=='konu'){const it=c.items.find(y=>y.id===x.item);(it&&it.tl||[]).forEach((_,i)=>tests.add(x.item+':'+i))}}));return {items,tests}}
+const vidDone=(c,it)=>{const st=((prog[c.k]||{}).d||{})[it.id]||{};return it.v.every((_,i)=>(st.v||[]).includes(i))};
+let csel=null;
+function cselInit(c){const pl=campPlanned(c);const def=c.items.find(it=>it.v.length&&!vidDone(c,it)&&!pl.items.has(it.id));
+  csel={k:c.k,items:new Set(def?[def.id]:[]),tests:new Set(),dur:null,soru:null,dps:c.k==='amat'?2:1.5};if(def)autoTests(c,def,true)}
+function autoTests(c,it,on){const pl=campPlanned(c);(it.tl||[]).forEach((_,i)=>{const id=it.id+':'+i;if(on){if(!tDone(c,it,i)&&!pl.tests.has(id))csel.tests.add(id)}else csel.tests.delete(id)})}
+const ordItems=(c,ids)=>c.items.filter(it=>ids.has?ids.has(it.id):ids.includes(it.id));
+function rangeLabel(c,its){if(!its.length)return '';const pre=its[0].l.replace(/\s*\S+$/,'');const ns=its.map(it=>it.l.replace(/^.*\s/,''));
+  if(ns.every(n=>/^\d+$/.test(n))){const a=ns.map(Number);const runs=[];a.forEach(n=>{const r=runs[runs.length-1];if(r&&n===r[1]+1)r[1]=n;else runs.push([n,n])});return pre+' '+runs.map(r=>r[0]===r[1]?r[0]:r[0]+'–'+r[1]).join(', ')}
+  return its.map(it=>it.l).join(', ')}
+function cselNums(c){const its=ordItems(c,csel.items);const vs=its.reduce((a,it)=>a+remSecs(c,it),0);const vmin=Math.round(vs/60);
+  const tsel=[...csel.tests];const q=tsel.reduce((a,id)=>{const [iid,i]=id.split(':');const it=c.items.find(x=>x.id===iid);return a+((it&&it.tl[+i]||[])[1]||0)},0);
+  const dur=csel.dur!=null?csel.dur:vmin,soru=csel.soru!=null?csel.soru:q;return {its,vs,vmin,dur,q,soru,tsel,total:(its.length?dur:0)+soru*csel.dps}}
+function campSheet(c){if(!csel||csel.k!==c.k)cselInit(c);const pl=campPlanned(c),n=cselNums(c);
+  const groups=[];c.items.forEach(it=>{let g=groups.find(x=>x.u===it.u);if(!g)groups.push(g={u:it.u,items:[]});g.items.push(it)});
+  const konu=groups.filter(g=>g.items.some(it=>it.v.length)).map(g=>{const dn=g.items.filter(it=>vidDone(c,it)).length;const open=g.items.some(it=>csel.items.has(it.id));
+    return `<details class="sgrp" ${open?'open':''}><summary>${esc(g.u)} <span class="mut">· ${dn}/${g.items.length}</span></summary><div class="tgrid kgrid">${g.items.filter(it=>it.v.length).map(it=>{const d=vidDone(c,it),on=csel.items.has(it.id),p=pl.items.has(it.id);
+      return `<button class="tk ${d?'ok':''} ${on?'on':''}" data-ksel="${esc(it.id)}" ${d?'disabled':''}><span>${esc(it.l)}${p&&!on?' •':''}</span><small>${Math.round((d?it.s:remSecs(c,it))/60)} dk</small></button>`}).join('')}</div></details>`}).join('');
+  const types=[...new Set(c.items.flatMap(it=>(it.tl||[]).map(t=>TTYPE(t[0]))))];
+  const bank=groups.filter(g=>g.items.some(it=>it.tl&&it.tl.length)).map(g=>{const all=g.items.flatMap(it=>(it.tl||[]).map((_,i)=>[it,i]));const dn=all.filter(([it,i])=>tDone(c,it,i)).length;
+    const open=all.some(([it,i])=>csel.tests.has(it.id+':'+i));
+    return `<details class="sgrp" ${open?'open':''}><summary>${esc(g.u)} <span class="mut">· ${dn}/${all.length} test</span></summary>${g.items.filter(it=>it.tl&&it.tl.length).map(it=>`<div class="tday"><button class="ghost dsel" data-tday="${esc(it.id)}">${esc(it.l)}</button><div class="tgrid">${it.tl.map((t,i)=>{const id=it.id+':'+i,d=tDone(c,it,i),on=csel.tests.has(id),p=pl.tests.has(id);
+      return `<button class="tk ty-${TTYPE(t[0])} ${d?'ok':''} ${on?'on':''}" data-tsel="${id}" ${d?'disabled':''} title="${esc(t[0])}"><span>${esc(tShort(t[0]))}${p&&!on?' •':''}</span><small>${t[1]} soru</small></button>`}).join('')}</div></div>`).join('')}</details>`}).join('');
+  return `<div style="${cv(c.k)};display:grid;gap:10px"><small class="mut">Konu ve testleri ayrı ayrı seç. Gün/ünite seçince testleri de otomatik seçilir, istediğini çıkarabilirsin. Soluk olanlar bitti, • planda var.</small>
+  <p class="sec" style="margin:6px 0 0">📺 Konu anlatımı</p>${konu||'<small class="mut">Videosu kalan gün yok.</small>'}
+  <div class="calc"><span>Videolar ${n.vmin} dk ·</span><label>Konu süresi <input id="cDur" type="number" min="0" inputmode="numeric" value="${n.dur}"> dk</label></div>
+  <p class="sec" style="margin:10px 0 0">📝 Soru bankası · ${esc(c.tb)}</p><div class="tlegend">${types.map(t=>`<span class="tk ty-${t} on"><span>${TTN[t]}</span></span>`).join('')}</div>${bank||'<small class="mut">Bu derste test yok.</small>'}
+  <div class="calc"><span>${n.tsel.length} test ·</span><label><input id="cSoru" type="number" min="0" inputmode="numeric" value="${n.soru}"> soru ×</label><label><input id="cDps" type="number" step="0.5" min="0" inputmode="decimal" value="${csel.dps}"> dk/soru</label></div>
+  <div class="row" style="justify-content:space-between;position:sticky;bottom:-18px;background:#1b1b1e;padding:10px 0"><span class="mut">${n.its.length?`Konu ${fmtMin(n.dur)}`:''}${n.its.length&&n.tsel.length?' + ':''}${n.tsel.length?`Test ${fmtMin(n.soru*csel.dps)}`:''} · <b class="sum">${fmtMin(n.total)}</b></span><button class="pri" data-act="addCamp2" ${n.its.length||n.tsel.length?'':'disabled'}>Plana ekle</button></div></div>`}
+function addCampCards(c){const n=cselNums(c);const {d,items}=curPlan();const now=Date.now();
+  if(n.its.length){const nv=n.its.reduce((a,it)=>a+it.v.length,0);items.push({id:'p'+now,k:c.k,part:'konu',items:n.its.map(it=>it.id),label:rangeLabel(c,n.its)+' · konu anlatımı',sub:[...new Set(n.its.map(it=>it.u))].join(', ')+' · '+nv+' video',vs:n.vs,dur:csel.dur!=null?csel.dur:null,soru:0,dps:csel.dps,extra:0,done:false})}
+  if(n.tsel.length){const tits=ordItems(c,new Set(n.tsel.map(x=>x.split(':')[0])));const ts=c.items.flatMap(it=>(it.tl||[]).map((_,i)=>it.id+':'+i)).filter(id=>csel.tests.has(id));
+    items.push({id:'p'+(now+1),k:c.k,part:'test',tsel:ts,label:rangeLabel(c,tits)+' · '+(c.k==='amat'?'soru bankası':'testler'),sub:ts.length+' test · '+n.q+' soru · '+c.tb,vs:0,soru:n.soru,dps:csel.dps,extra:0,done:false})}
+  csel=null;addK=null;addOpen=false;addDay=null;return store.setPlan(d,{items})}
+function cardTimer(c,it){let ids=it.items||(it.item?[it.item]:[]);let tsel=it.tsel||null;
+  if(!it.items&&!it.tsel&&it.item){const ci=c.items.find(x=>x.id===it.item);if(it.part!=='konu')tsel=(ci&&ci.tl||[]).map((_,i)=>ci.id+':'+i);if(it.part==='test')ids=[]}
+  const vids=[];if(it.part!=='test')ids.forEach(id=>{const ci=c.items.find(x=>x.id===id);if(!ci)return;const st=((prog[c.k]||{}).d||{})[id]||{};ci.v.forEach((v,j)=>{if(!(st.v||[]).includes(j))vids.push({i:id+':'+j,t:(ids.length>1?ci.l+' · ':'')+v.t})})});
+  const tl=(tsel||[]).filter(id=>{const [iid,i]=id.split(':');const ci=c.items.find(x=>x.id===iid);return ci&&!tDone(c,ci,+i)});
+  return {vids,tsel:tl,tests:tl.length?tl.map(id=>{const [iid,i]=id.split(':');const ci=c.items.find(x=>x.id===iid);return tShort(ci.tl[+i][0])}).join(', '):''}}
 function updSum(){const o=$('aSum');if(!o)return;const c=CAMPS.find(x=>x.k===addK);const it=c&&$('aItem')?c.items.find(x=>x.id===$('aItem').value):null;
   o.textContent=fmtMin((it?remSecs(c,it)/60:(+($('aExtra')||{}).value||0))+(+$('aSoru').value||0)*(+$('aDps').value||0))}
 function curPlan(){const d=addDay||pday||dayKey(Date.now());return {d,items:structuredClone((plans[d]||{}).items||[])}}
@@ -454,10 +511,7 @@ function sheetHTML(){
       const opts=[...new Set(bk.top.map(t=>t.b))].map(g=>`<optgroup label="${esc(g)}">${bk.top.filter(t=>t.b===g).map(t=>`<option value="${t.id}" ${t.id===def.id?'selected':''}>${tdone(bk.k,t.id)?'✓ ':''}${esc(t.n)} · ${tsolved(bk.k,t.id)}/${ttot(t)}</option>`).join('')}</optgroup>`).join('');
       body=`<label>Hangi konu?<select id="aItem">${opts}</select></label><div id="aInfo">${topicInfo(bk,def)}</div><div class="calc"><label><input id="aSoru" type="number" min="0" inputmode="numeric" value="24"> soru ×</label><label><input id="aDps" type="number" step="0.5" min="0" inputmode="decimal" value="1.5"> dk/soru</label></div><small class="mut">Bu kitapta test başına soru sayısı yok. 24 soru, yaklaşık 2 test demek.</small><div class="row" style="justify-content:space-between"><span class="mut">Planlanan <span class="sum" id="aSum"></span></span><button class="pri" data-act="addTopic">Plana ekle</button></div>`;
     }else{const c=CAMPS.find(x=>x.k===addK);
-      if(c){const planned=new Set(Object.values(plans).flatMap(p=>(p.items||[]).filter(i=>i.k===c.k).map(i=>i.item)));
-        const def=c.items.find(it=>!itemState(c,it).done&&!planned.has(it.id))||c.items.find(it=>!itemState(c,it).done)||c.items[0];
-        const opts=c.items.map(it=>`<option value="${esc(it.id)}" ${it.id===def.id?'selected':''}>${itemState(c,it).done?'✓ ':planned.has(it.id)?'• ':''}${esc(it.l)} · ${esc(it.u)} · ${fmtDur(it.s)}${it.q?' · '+it.q+' soru':''}</option>`).join('');
-        body=`<label>Hangi gün / ünite? <small class="mut">(✓ bitti, • planda var)</small><select id="aItem">${opts}</select></label><div id="aInfo">${itemInfo(c,def)}</div><div class="calc"><span>Video ${Math.round(remSecs(c,def)/60)} dk +</span><label><input id="aSoru" type="number" min="0" inputmode="numeric" value="${def.q||0}"> soru ×</label><label><input id="aDps" type="number" step="0.5" min="0" inputmode="decimal" value="1.5"> dk/soru</label></div><div class="row" style="justify-content:space-between"><span class="mut">Planlanan <span class="sum" id="aSum"></span></span><button class="pri" data-act="addCamp">Plana ekle</button></div>`;
+      if(c){body=campSheet(c);
       }else{const pre=addK==='paragraf'||addK==='problem';
         body=`<label>Ne çalışacaksın?<input id="aTopic" value="${addK==='paragraf'?'20 paragraf':''}" placeholder="Ör. Oran-orantı, 2 test"></label><div class="calc"><label>Konu / video <input id="aExtra" type="number" min="0" inputmode="numeric" value="0"> dk +</label><label><input id="aSoru" type="number" min="0" inputmode="numeric" value="${pre?20:0}"> soru ×</label><label><input id="aDps" type="number" step="0.5" min="0" inputmode="decimal" value="1.5"> dk/soru</label></div><div class="row" style="justify-content:space-between"><span class="mut">Planlanan <span class="sum" id="aSum"></span></span><button class="pri" data-act="addFree">Plana ekle</button></div>`;}
     }
@@ -470,7 +524,7 @@ function viewToday(){
   const list=items.map(i=>{const vm=Math.round((i.vs||0)/60);
     const run=timer&&timer.plan&&timer.plan.id===i.id;
     return `<div class="pl ${i.done?'done':''} ${run?'run':''}" style="${cv(i.k)}" data-pid="${esc(i.id)}"><div class="top"><div><h3>${esc(NAMES[i.k])}${i.label?' · '+esc(i.label):''}</h3>${i.sub?`<small class="mut">${esc(i.sub)}</small>`:''}</div><span class="min">${fmtMin(pm(i))}</span></div>
-    <div class="calc">${vm?`<span>Video ${vm} dk +</span>`:''}<label>Ek <input type="number" min="0" inputmode="numeric" data-pf="extra" value="${+i.extra||0}"> dk +</label><label><input type="number" min="0" inputmode="numeric" data-pf="soru" value="${+i.soru||0}"> soru ×</label><label><input type="number" min="0" step="0.5" inputmode="decimal" data-pf="dps" value="${+i.dps||0}"> dk</label></div>
+    <div class="calc">${i.part==='konu'?`<span>Video ${vm} dk ·</span><label>Süre <input type="number" min="0" inputmode="numeric" data-pf="dur" value="${i.dur!=null?i.dur:vm}"> dk</label>`:''}${i.part==='konu'?'':`${vm?`<span>Video ${vm} dk +</span>`:''}<label>Ek <input type="number" min="0" inputmode="numeric" data-pf="extra" value="${+i.extra||0}"> dk +</label>`}${i.part==='konu'?'':`<label><input type="number" min="0" inputmode="numeric" data-pf="soru" value="${+i.soru||0}"> soru ×</label><label><input type="number" min="0" step="0.5" inputmode="decimal" data-pf="dps" value="${+i.dps||0}"> dk</label>`}</div>
     <div class="row">${i.done?`<span class="mut">✓ Bitti${i.act?' · '+fmtMin(i.act/60)+' çalıştın':''}</span><button class="ghost" data-pa="undo">Geri al</button>`:(run?'<span class="tag">⏱ çalışılıyor</span>':`<button class="pri" data-pa="start" ${timer?'disabled title="Önce şu anki çalışmayı bitir"':''}>▶ Başla</button><button class="ghost" data-pa="done">✓ Bitti</button>`)}<button class="ghost" data-pa="up" aria-label="Yukarı taşı">↑</button><button class="ghost" data-pa="del">Sil</button></div></div>`}).join('');
   return `${timer?timerPanel():''}<div class="dayhead"><div><h2 style="margin:0">${isToday?'Bugün':esc(dayLabel(d))}</h2>${isToday?`<small class="mut">${esc(dayLabel(d))}</small>`:''}</div><div class="row"><button class="ghost" data-act="dprev" aria-label="Önceki gün">‹</button>${isToday?'':'<button class="ghost" data-act="dtoday">Bugün</button>'}<button class="ghost" data-act="dnext" aria-label="Sonraki gün">›</button></div></div>
   <div class="tot"><div class="row" style="justify-content:space-between;align-items:flex-end"><span><span class="big">${fmtMin(actMin(d))}</span><br><small class="mut">kronometreyle çalışılan · plana göre %${dayPct(d)||0}</small></span></div><div class="bar"><i style="width:${Math.min(100,dayPct(d)||0)}%"></i></div><small class="mut">Planlanan ${fmtMin(tot)} · ${items.length} iş · ${items.filter(i=>i.done).length} bitti</small></div>
@@ -494,6 +548,8 @@ function planAct(a,id,b){const {d,items}=curPlan();const i=items.findIndex(x=>x.
   else if(a==='done')it.done=true;else if(a==='undo')it.done=false;
   else if(a==='up'){if(!i)return;[items[i-1],items[i]]=[items[i],items[i-1]]}
   else if(a==='start'&&(it.ptests||it.bt)){startTimer({k:it.k,item:'',label:it.label,ptests:it.ptests||null,bt:it.bt||null,soru:+it.soru||0,plan:{day:d,id}});return}
+  else if(a==='start'&&CAMPS.find(x=>x.k===it.k)&&(it.items||it.tsel||it.item)){const c=CAMPS.find(x=>x.k===it.k);const r=cardTimer(c,it);
+    startTimer({k:it.k,item:'',label:it.label||'',topic:'',vids:r.vids,tests:r.tests,tsel:r.tsel,soru:+it.soru||0,plan:{day:d,id}});return}
   else if(a==='start'){const c=CAMPS.find(x=>x.k===it.k);let vids=[],tests='';
     if(c&&it.item){const ci=c.items.find(x=>x.id===it.item);const st=itemState(c,ci);vids=ci.v.map((v,j)=>({i:j,t:v.t})).filter(v=>!st.v.includes(v.i));tests=ci.te&&!st.t?ci.te:'';if(it.part==='konu')tests='';if(it.part==='test')vids=[]}
     startTimer({k:it.k,item:it.item||'',label:it.label?it.label+' · '+(it.sub||'').split(' · ')[0]:'',topic:it.item?'':(it.sub||''),vids,tests,soru:+it.soru||0,plan:{day:d,id}});return}
@@ -506,7 +562,7 @@ document.addEventListener('click',e=>{
   const cg=e.target.closest&&e.target.closest('[data-cday]');if(cg){chartSel=cg.dataset.cday;render();return}
   if(e.target.closest&&e.target.closest('#flame')){popOpen=!popOpen;badges();return}
   if(e.target.closest&&e.target.closest('[data-act=popClose]')){popOpen=false;badges();return}
-  if(e.target.dataset&&e.target.dataset.close){addOpen=false;addK=null;addDay=null;render();return}
+  if(e.target.dataset&&e.target.dataset.close){addOpen=false;addK=null;addDay=null;csel=null;render();return}
   const b=e.target.closest('button');if(!b||b.disabled)return;
   if(b.dataset.course){sel=b.dataset.course;render();scrollTo(0,0);const n=document.querySelector('.item.next');if(n)n.scrollIntoView({block:'center'});return}
   if(b.dataset.del){if(b.dataset.confirm){store.delSession(b.dataset.del)}else{b.dataset.confirm=1;b.textContent='Emin misin?'}return}
@@ -515,6 +571,11 @@ document.addEventListener('click',e=>{
   if(b.dataset.tdone){const k=sel,p=structuredClone(prog[k]||{s:{},d:[]});p.d=p.d||[];const i=p.d.indexOf(b.dataset.tdone);i<0?p.d.push(b.dataset.tdone):p.d.splice(i,1);store.setProg(k,p);return}
   if(b.dataset.tstart){const bk=BK(sel),t=bk.top.find(x=>x.id===b.dataset.tstart);startTimer({k:bk.k,label:t.n,bt:t.id});return}
   if(b.dataset.addk){addK=b.dataset.addk;render();updSum();return}
+  if(b.dataset.ksel||b.dataset.tsel||b.dataset.tday){const c=CAMPS.find(x=>x.k===addK);if(!c||!csel)return;
+    if(b.dataset.ksel){const it=c.items.find(x=>x.id===b.dataset.ksel);if(csel.items.has(it.id)){csel.items.delete(it.id);autoTests(c,it,false)}else{csel.items.add(it.id);autoTests(c,it,true)}}
+    else if(b.dataset.tsel){const id=b.dataset.tsel;csel.tests.has(id)?csel.tests.delete(id):csel.tests.add(id)}
+    else{const it=c.items.find(x=>x.id===b.dataset.tday);const ids=it.tl.map((_,i)=>it.id+':'+i).filter((_,i)=>!tDone(c,it,i));const all=ids.every(x=>csel.tests.has(x));ids.forEach(x=>all?csel.tests.delete(x):csel.tests.add(x))}
+    csel.soru=null;const sc=document.querySelector('.sheet .pan').scrollTop;render();const pn=document.querySelector('.sheet .pan');if(pn)pn.scrollTop=sc;return}
   if(b.dataset.wadd){addDay=b.dataset.wadd;addOpen=true;addK=null;return render()}
   if(b.dataset.day){pday=b.dataset.day;if(location.hash==='#bugun')render();else location.hash='#bugun';return}
   if(b.dataset.pa){planAct(b.dataset.pa,b.closest('[data-pid]').dataset.pid,b);return}
@@ -523,8 +584,9 @@ document.addEventListener('click',e=>{
   if(a==='dprev')return mv(-1);if(a==='dnext')return mv(1);if(a==='dtoday'){pday=dayKey(Date.now());return render()}
   if(a==='wprev'){wOff--;return render()}if(a==='wnext'){wOff++;return render()}if(a==='wnow'){wOff=0;return render()}
   if(a==='addOpen'){addOpen=true;addK=null;addDay=null;return render()}
-  if(a==='addClose'){addOpen=false;addK=null;addDay=null;return render()}
-  if(a==='addBack'){addK=null;return render()}
+  if(a==='addClose'){addOpen=false;addK=null;addDay=null;csel=null;return render()}
+  if(a==='addBack'){addK=null;csel=null;return render()}
+  if(a==='addCamp2'){return addCampCards(CAMPS.find(x=>x.k===addK))}
   if(a==='addCamp'){const c=CAMPS.find(x=>x.k===addK);const it=c.items.find(x=>x.id===$('aItem').value);
     const {d,items}=curPlan();const soru=+$('aSoru').value||0,dps=+$('aDps').value||0,vs=remSecs(c,it),now=Date.now();
     if(SPLIT.includes(c.k)){const nv=it.v.length;
@@ -551,17 +613,21 @@ document.addEventListener('click',e=>{
   else if(a==='finish'){if(!timer.pausedAt)timer={...timer,pausedAt:Date.now()};finishing=true;store.setTimer(timer)}
   else if(a==='unfinish'){finishing=false;store.setTimer({...timer,pausedMs:(timer.pausedMs||0)+Date.now()-timer.pausedAt,pausedAt:null})}
   else if(a==='discard'){if(b.dataset.confirm){finishing=false;store.clearTimer()}else{b.dataset.confirm=1;b.textContent='Emin misin? Süre silinecek'}}
-  else if(a==='save'){const t=timer;const sec=Math.round(elapsed(t));const doneV=[...document.querySelectorAll('[data-fv]')].filter(x=>x.checked).map(x=>+x.dataset.fv);const testsDone=$('fTests')?$('fTests').checked:false;
+  else if(a==='save'){const t=timer;const sec=Math.round(elapsed(t));const fvAll=[...document.querySelectorAll('[data-fv]')].filter(x=>x.checked).map(x=>x.dataset.fv);const doneV=fvAll.filter(x=>!x.includes(':')).map(Number);const vPairs=fvAll.filter(x=>x.includes(':'));const ftDone=[...document.querySelectorAll('[data-ft]')].filter(x=>x.checked).map(x=>x.dataset.ft);const testsDone=$('fTests')?$('fTests').checked:false;
     const s={id:'s'+t.start,k:t.k,item:t.item||'',label:t.label||'',topic:t.topic||'',vids:doneV,tests:testsDone,start:t.start,end:Date.now(),sec,breakSec:Math.round((t.pausedMs||0)/1000),day:dayKey(t.start),soru:+$('fSoru').value||0,dogru:+$('fDogru').value||0,note:$('fNot').value.trim()};
     const fpt=[...document.querySelectorAll('[data-fpt]')].filter(x=>x.checked).map(x=>x.dataset.fpt);
     if(fpt.length){s.ptests=fpt;if(!s.soru)s.soru=paraQ(fpt);const p=structuredClone(prog.paragraf||{t:[]});p.t=[...new Set([...(p.t||[]),...fpt])];store.setProg('paragraf',p)}
     if(t.bt){s.bt=t.bt;const p=structuredClone(prog[t.k]||{s:{},d:[]});p.s=p.s||{};p.d=p.d||[];p.s[t.bt]=(p.s[t.bt]||0)+s.soru;if($('fTopDone')&&$('fTopDone').checked&&!p.d.includes(t.bt))p.d.push(t.bt);store.setProg(t.k,p)}
+    if(vPairs.length||ftDone.length){const c=CAMPS.find(x=>x.k===t.k);const p=structuredClone(prog[t.k]||{d:{}});p.d=p.d||{};
+      vPairs.forEach(x=>{const [iid,j]=x.split(':');const cur=p.d[iid]||{v:[]};cur.v=[...new Set([...(cur.v||[]),+j])].sort((a,b)=>a-b);p.d[iid]=cur});
+      ftDone.forEach(x=>{const [iid,j]=x.split(':');const cur=p.d[iid]||{v:[]};cur.ts=[...new Set([...(cur.ts||[]),+j])].sort((a,b)=>a-b);const ci=c.items.find(y=>y.id===iid);if(ci&&ci.tl.every((_,k)=>cur.ts.includes(k)))cur.t=true;p.d[iid]=cur});
+      store.setProg(t.k,p);s.vids=vPairs;s.tsel=ftDone;if(!s.soru&&ftDone.length)s.soru=ftDone.reduce((a,x)=>{const [iid,j]=x.split(':');const ci=c.items.find(y=>y.id===iid);return a+(ci?ci.tl[+j][1]:0)},0)}
     store.addSession(s);
     if(t.item&&(doneV.length||testsDone)){const p=structuredClone(prog[t.k]||{d:{}});p.d=p.d||{};const cur=p.d[t.item]||{v:[],t:false};cur.v=[...new Set([...(cur.v||[]),...doneV])].sort((x,y)=>x-y);if(testsDone)cur.t=true;p.d[t.item]=cur;store.setProg(t.k,p)}
     if(t.plan){const pl=structuredClone((plans[t.plan.day]||{}).items||[]);const pi=pl.find(x=>x.id===t.plan.id);if(pi){pi.done=true;pi.act=(pi.act||0)+sec;store.setPlan(t.plan.day,{items:pl})}}
     finishing=false;store.clearTimer()}
 });
-function route(){view=(location.hash||'#bugun').slice(1);if(!['bugun','hafta','calis','kayitlar','denemeler'].includes(view))view='bugun';document.body.classList.toggle('wide',view==='hafta');addOpen=false;addK=null;addDay=null;if(view==='bugun'&&!pday)pday=dayKey(Date.now());render()}
+function route(){view=(location.hash||'#bugun').slice(1);if(!['bugun','hafta','calis','kayitlar','denemeler'].includes(view))view='bugun';document.body.classList.toggle('wide',view==='hafta');addOpen=false;addK=null;addDay=null;csel=null;if(view==='bugun'&&!pday)pday=dayKey(Date.now());render()}
 addEventListener('hashchange',route);
 document.addEventListener('change',e=>{const t=e.target;
   if(t.dataset.pf){const id=t.closest('[data-pid]').dataset.pid;const {d,items}=curPlan();const it=items.find(x=>x.id===id);if(it){it[t.dataset.pf]=Math.max(0,+t.value||0);store.setPlan(d,{items})}}
@@ -570,8 +636,8 @@ document.addEventListener('change',e=>{const t=e.target;
   else if(t.dataset.tsol){const k=t.dataset.k,p=structuredClone(prog[k]||{s:{},d:[]});p.s=p.s||{};p.s[t.dataset.tsol]=Math.max(0,+t.value||0);store.setProg(k,p)}
   else if(t.id==='aItem'&&BK(addK)){const bk=BK(addK);$('aInfo').innerHTML=topicInfo(bk,bk.top.find(x=>x.id===t.value))}
   else if(t.id==='aItem'){const c=CAMPS.find(x=>x.k===addK);const it=c.items.find(x=>x.id===t.value);$('aInfo').innerHTML=itemInfo(c,it);$('aSoru').value=it.q||0;const sp=document.querySelector('.pan .calc span');if(sp)sp.textContent='Video '+Math.round(remSecs(c,it)/60)+' dk +';updSum()}});
-document.addEventListener('input',e=>{if(['aSoru','aDps','aExtra'].includes(e.target.id))updSum()});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&addOpen){addOpen=false;addK=null;addDay=null;render()}});
+document.addEventListener('input',e=>{const id=e.target.id;if(csel&&['cDur','cSoru','cDps'].includes(id)){const v=Math.max(0,parseFloat(String(e.target.value).replace(',','.'))||0);if(id==='cDur')csel.dur=v;if(id==='cSoru')csel.soru=v;if(id==='cDps')csel.dps=v;const c=CAMPS.find(x=>x.k===addK);const n=cselNums(c);const o=document.querySelector('.sheet .sum');if(o)o.textContent=fmtMin(n.total);return}if(['aSoru','aDps','aExtra'].includes(e.target.id))updSum()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&addOpen){addOpen=false;addK=null;addDay=null;csel=null;render()}});
 setInterval(()=>{if(timer&&!timer.pausedAt){const c=$('clock');if(c)c.textContent=fmtClock(elapsed(timer));header()}},1000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)render()});
 
