@@ -98,7 +98,7 @@ button.tk{color:var(--ink)}
 .tday{display:grid;grid-template-columns:96px 1fr;gap:8px;align-items:center;border-top:1px solid var(--line)}
 .tday .dsel{min-height:40px;padding:0 8px;font-size:14px}
 .tk[class*=ty-]{border-top:4px solid var(--tc)}
-.ty-test{--tc:var(--c)}.ty-kaz{--tc:#e0b43c}.ty-ost{--tc:#2fa8de}.ty-orj{--tc:#d85c9c}.ty-cik{--tc:#e8843a}.tgrid:has(.tsub){grid-template-columns:repeat(auto-fill,minmax(132px,1fr))}.tsub{display:block;font-size:10px;font-weight:500;opacity:.8;line-height:1.15;margin-top:2px;text-align:center}.ty-tt{--tc:#6f8fb3}.ty-bbt{--tc:#d48c4c}.ty-efi{--tc:#c27a9a}.ty-osym{--tc:#c9a64a}.ty-den{--tc:#4e9e9e}
+.ty-test{--tc:var(--c)}.ty-kaz{--tc:#e0b43c}.ty-ost{--tc:#2fa8de}.ty-orj{--tc:#d85c9c}.ty-cik{--tc:#e8843a}.ty-ogr{--tc:#5fb3a8}.ty-gel{--tc:#7f8fd6}.ty-sy{--tc:#d08a5a}.tgrid:has(.tsub){grid-template-columns:repeat(auto-fill,minmax(132px,1fr))}.tsub{display:block;font-size:10px;font-weight:500;opacity:.8;line-height:1.15;margin-top:2px;text-align:center}.ty-tt{--tc:#6f8fb3}.ty-bbt{--tc:#d48c4c}.ty-efi{--tc:#c27a9a}.ty-osym{--tc:#c9a64a}.ty-den{--tc:#4e9e9e}
 .tk.on[class*=ty-]{background:var(--tc);border-color:var(--tc)}
 .tlegend{display:flex;flex-wrap:wrap;gap:6px}.tlegend .tk{min-height:30px;padding:2px 10px;font-size:13px;cursor:default}
 @media(max-width:600px){.tday{grid-template-columns:1fr}}
@@ -454,9 +454,9 @@ const itemInfo=(c,it)=>`<div style="display:grid;gap:6px"><small class="mut">${i
 const remSecs=(c,it)=>{const st=itemState(c,it);return Math.round(it.s*Math.max(0,(it.v.length-st.v.length)/it.v.length))};
 const testStr=it=>it.tl&&it.tl.length?it.tl.map(t=>t[0]).join(', ')+' ('+it.q+' soru)':it.te;
 /* soru bankası + video video konu seçimi */
-const TTYPE=n=>/^Kazanım/i.test(n)?'kaz':/^ÖSYM Tarzı Orijinal/i.test(n)?'orj':/^ÖSYM Tarzı/i.test(n)?'ost':/Çıkmış/i.test(n)?'cik':/^ÖSYM/i.test(n)?'osym':/^Deneme/i.test(n)?'den':/^Temel Tan/i.test(n)?'tt':/^Bölüm Bitirme/i.test(n)?'bbt':/^Efi/i.test(n)?'efi':'test';
+const TTYPE=n=>/Öğreniyorum/i.test(n)?'ogr':/Gelişiyorum/i.test(n)?'gel':/1 Soru 1 Yorum/i.test(n)?'sy':/^Kazanım/i.test(n)?'kaz':/^ÖSYM Tarzı Orijinal/i.test(n)?'orj':/^ÖSYM Tarzı/i.test(n)?'ost':/Çıkmış/i.test(n)?'cik':/^ÖSYM/i.test(n)?'osym':/^Deneme/i.test(n)?'den':/^Temel Tan/i.test(n)?'tt':/^Bölüm Bitirme/i.test(n)?'bbt':/^Efi/i.test(n)?'efi':'test';
 const VTYPE=t=>/Bölüm Bitirme/i.test(t)?'bbt':/Efişinado/i.test(t)?'efi':/Deneme/i.test(t)?'den':/YouG[İI]S/i.test(t)?'coz':/Fasikül|checkpoint|tekrar/i.test(t)?'tek':/çözüm|soru|örnek/i.test(t)?'coz':'konu';
-const TTN={kaz:'Kazanımlarla Öğreten',ost:'ÖSYM Tarzı',orj:'ÖSYM Tarzı Orijinal',cik:'ÖSYM\'de Çıkmış',test:'Test',tt:'Temel Tanım',bbt:'Bölüm Bitirme',efi:'Efişinado',osym:'ÖSYM',den:'Deneme',konu:'Konu anlatımı',coz:'Soru çözümü',tek:'Tekrar / özet'};
+const TTN={ogr:'Öğreniyorum',gel:'Gelişiyorum',sy:'1 Soru 1 Yorum',kaz:'Kazanımlarla Öğreten',ost:'ÖSYM Tarzı',orj:'ÖSYM Tarzı Orijinal',cik:'ÖSYM\'de Çıkmış',test:'Test',tt:'Temel Tanım',bbt:'Bölüm Bitirme',efi:'Efişinado',osym:'ÖSYM',den:'Deneme',konu:'Konu anlatımı',coz:'Soru çözümü',tek:'Tekrar / özet'};
 const tShort=n=>n.replace(/^ÖSYM'de Çıkmış Sorular/i,'Çıkmış').replace(/^(Kazanım Testi|ÖSYM Tarzı Orijinal Test|ÖSYM Tarzı Test)\s*/i,'T').replace(/^Temel Tanım Testi\s*/i,'TT ').replace(/^Bölüm Bitirme Testi\s*/i,'BBT ').replace(/^Efişinado Testi\s*/i,'EFİ ').replace(/^ÖSYM Test\s*/i,'ÖSYM ').replace(/^Deneme\s*/i,'D ').replace(/^Test\s*/i,'T');
 const vDur=(it,j)=>it.v[j].d||it.s/it.v.length;
 const stOf=(c,it)=>((prog[c.k]||{}).d||{})[it.id]||{};
