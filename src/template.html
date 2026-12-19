@@ -135,16 +135,19 @@ th{color:var(--mut);font-weight:700}
 .pl .row button{min-height:40px;padding:0 14px;font-size:15px}
 .add{background:var(--card);border:1px dashed var(--line);border-radius:16px;padding:16px;display:grid;gap:12px;margin-top:16px}
 select{font:inherit;font-size:16px;color:inherit;background:var(--in);border:1px solid var(--line);border-radius:10px;padding:10px 12px;width:100%;min-height:44px}
-.week{display:grid;grid-template-columns:repeat(7,minmax(118px,1fr));gap:8px;min-width:840px}
-.wd{background:var(--card);border-radius:14px;padding:8px;display:flex;flex-direction:column;gap:6px;min-height:340px;border:1px solid transparent}
+.week{display:grid;grid-template-columns:repeat(7,minmax(150px,1fr));gap:10px;min-width:1050px}
+body.wide .wrap{max-width:1700px}
+.wadd{background:transparent;border:1.5px dashed var(--line);color:var(--mut);border-radius:10px;min-height:44px;font-size:15px}
+.wadd:hover,.wadd:active{border-color:var(--ink);color:var(--ink)}
+.wd{background:var(--card);border-radius:14px;padding:8px;display:flex;flex-direction:column;gap:6px;min-height:560px;border:1px solid transparent}
 .wd.today{border-color:var(--yel)}
 .wd>.dh{background:transparent;min-height:44px;padding:4px;text-align:left;display:block}
-.wd>.dh b{display:block;font-family:"Red Hat Display";font-size:22px}
-.wd>.dh span{color:var(--mut);font-size:13px;font-weight:500}
-.ev{background:color-mix(in srgb,var(--c) 30%,var(--card));border-left:4px solid var(--c);border-radius:8px;padding:6px 8px;font-size:13px;line-height:1.3;text-align:left;font-weight:500;min-height:0;display:block;width:100%}
-.ev b{display:block;font-size:14px;font-weight:700}
+.wd>.dh b{display:block;font-family:"Red Hat Display";font-size:30px}
+.wd>.dh span{color:var(--mut);font-size:15px;font-weight:500}
+.ev{background:color-mix(in srgb,var(--c) 30%,var(--card));border-left:4px solid var(--c);border-radius:8px;padding:8px 10px;font-size:15px;line-height:1.35;text-align:left;font-weight:500;min-height:0;display:block;width:100%}
+.ev b{display:block;font-size:16px;font-weight:700}
 .ev.done{opacity:.5}
-.wd .foot{margin-top:auto;font-size:12px;color:var(--mut);border-top:1px solid var(--line);padding-top:6px}
+.wd .foot{margin-top:auto;font-size:14px;color:var(--mut);border-top:1px solid var(--line);padding-top:6px}
 .mini{display:flex;gap:12px;align-items:center;justify-content:space-between;background:color-mix(in srgb,var(--c) 25%,var(--card));border-left:6px solid var(--c);border-radius:12px;padding:8px 14px;margin-bottom:16px}
 .mini b{font-family:"Red Hat Display";font-size:22px;font-variant-numeric:tabular-nums}
 .timer{border-top:8px solid var(--c,var(--line))}
@@ -229,7 +232,7 @@ const COL={amat:'#c4605a',afiz:'#5b7fc4',akim:'#9270c0',abiy:'#5c9e72',aytgeo:'#
 const cv=k=>'--c:'+(COL[k]||'#9aa7d6');
 const NAMES={};CAMPS.forEach(c=>NAMES[c.k]=c.n);BOOKS.forEach(b=>NAMES[b.k]=b.n);FREE.forEach(f=>NAMES[f[0]]=f[1]);
 const YKS=new Date(2027,5,19);
-let db=null,sessions=[],prog={},timer=null,denemeler=[],plans={},view='bugun',sel=null,finishing=false,ready=false,pday=null,addK=null,addOpen=false,wOff=0;
+let db=null,sessions=[],prog={},timer=null,denemeler=[],plans={},view='bugun',sel=null,finishing=false,ready=false,pday=null,addK=null,addOpen=false,wOff=0,addDay=null;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad=n=>String(n).padStart(2,'0');
@@ -433,16 +436,9 @@ const remSecs=(c,it)=>{const st=itemState(c,it);return Math.round(it.s*Math.max(
 const testStr=it=>it.tl&&it.tl.length?it.tl.map(t=>t[0]).join(', ')+' ('+it.q+' soru)':it.te;
 function updSum(){const o=$('aSum');if(!o)return;const c=CAMPS.find(x=>x.k===addK);const it=c&&$('aItem')?c.items.find(x=>x.id===$('aItem').value):null;
   o.textContent=fmtMin((it?remSecs(c,it)/60:(+($('aExtra')||{}).value||0))+(+$('aSoru').value||0)*(+$('aDps').value||0))}
-function curPlan(){const d=pday||dayKey(Date.now());return {d,items:structuredClone((plans[d]||{}).items||[])}}
+function curPlan(){const d=addDay||pday||dayKey(Date.now());return {d,items:structuredClone((plans[d]||{}).items||[])}}
 
-function viewToday(){
-  const d=pday||dayKey(Date.now()),items=(plans[d]||{}).items||[],isToday=d===dayKey(Date.now());
-  const tot=items.reduce((a,i)=>a+pm(i),0),act=secsBy(s=>s.day===d)/60;
-  const list=items.map(i=>{const vm=Math.round((i.vs||0)/60);
-    const run=timer&&timer.plan&&timer.plan.id===i.id;
-    return `<div class="pl ${i.done?'done':''} ${run?'run':''}" style="${cv(i.k)}" data-pid="${esc(i.id)}"><div class="top"><div><h3>${esc(NAMES[i.k])}${i.label?' · '+esc(i.label):''}</h3>${i.sub?`<small class="mut">${esc(i.sub)}</small>`:''}</div><span class="min">${fmtMin(pm(i))}</span></div>
-    <div class="calc">${vm?`<span>Video ${vm} dk +</span>`:''}<label>Ek <input type="number" min="0" inputmode="numeric" data-pf="extra" value="${+i.extra||0}"> dk +</label><label><input type="number" min="0" inputmode="numeric" data-pf="soru" value="${+i.soru||0}"> soru ×</label><label><input type="number" min="0" step="0.5" inputmode="decimal" data-pf="dps" value="${+i.dps||0}"> dk</label></div>
-    <div class="row">${i.done?`<span class="mut">✓ Bitti${i.act?' · '+fmtMin(i.act/60)+' çalıştın':''}</span><button class="ghost" data-pa="undo">Geri al</button>`:(run?'<span class="tag">⏱ çalışılıyor</span>':`<button class="pri" data-pa="start" ${timer?'disabled title="Önce şu anki çalışmayı bitir"':''}>▶ Başla</button><button class="ghost" data-pa="done">✓ Bitti</button>`)}<button class="ghost" data-pa="up" aria-label="Yukarı taşı">↑</button><button class="ghost" data-pa="del">Sil</button></div></div>`}).join('');
+function sheetHTML(){
   let sheet='';
   if(addOpen){
     let body='';
@@ -464,12 +460,21 @@ function viewToday(){
       }else{const pre=addK==='paragraf'||addK==='problem';
         body=`<label>Ne çalışacaksın?<input id="aTopic" value="${addK==='paragraf'?'20 paragraf':''}" placeholder="Ör. Oran-orantı, 2 test"></label><div class="calc"><label>Konu / video <input id="aExtra" type="number" min="0" inputmode="numeric" value="0"> dk +</label><label><input id="aSoru" type="number" min="0" inputmode="numeric" value="${pre?20:0}"> soru ×</label><label><input id="aDps" type="number" step="0.5" min="0" inputmode="decimal" value="1.5"> dk/soru</label></div><div class="row" style="justify-content:space-between"><span class="mut">Planlanan <span class="sum" id="aSum"></span></span><button class="pri" data-act="addFree">Plana ekle</button></div>`;}
     }
-    sheet=`<div class="sheet" data-close="1"><div class="pan" role="dialog" aria-label="Plana ders ekle"><div class="hd">${addK?`<button class="ghost" data-act="addBack">‹ Dersler</button>`:''}<h3 style="${addK?cv(addK)+';color:var(--c)':''}">${addK?esc(NAMES[addK]):'Ders seç'}</h3><button class="ghost" data-act="addClose" aria-label="Kapat">✕</button></div>${body}</div></div>`;
+    sheet=`<div class="sheet" data-close="1"><div class="pan" role="dialog" aria-label="Plana ders ekle">${addDay?`<small class="mut">📅 ${esc(dayLabel(addDay))} planına ekleniyor</small>`:''}<div class="hd">${addK?`<button class="ghost" data-act="addBack">‹ Dersler</button>`:''}<h3 style="${addK?cv(addK)+';color:var(--c)':''}">${addK?esc(NAMES[addK]):'Ders seç'}</h3><button class="ghost" data-act="addClose" aria-label="Kapat">✕</button></div>${body}</div></div>`;
   }
+  return sheet}
+function viewToday(){
+  const d=pday||dayKey(Date.now()),items=(plans[d]||{}).items||[],isToday=d===dayKey(Date.now());
+  const tot=items.reduce((a,i)=>a+pm(i),0),act=secsBy(s=>s.day===d)/60;
+  const list=items.map(i=>{const vm=Math.round((i.vs||0)/60);
+    const run=timer&&timer.plan&&timer.plan.id===i.id;
+    return `<div class="pl ${i.done?'done':''} ${run?'run':''}" style="${cv(i.k)}" data-pid="${esc(i.id)}"><div class="top"><div><h3>${esc(NAMES[i.k])}${i.label?' · '+esc(i.label):''}</h3>${i.sub?`<small class="mut">${esc(i.sub)}</small>`:''}</div><span class="min">${fmtMin(pm(i))}</span></div>
+    <div class="calc">${vm?`<span>Video ${vm} dk +</span>`:''}<label>Ek <input type="number" min="0" inputmode="numeric" data-pf="extra" value="${+i.extra||0}"> dk +</label><label><input type="number" min="0" inputmode="numeric" data-pf="soru" value="${+i.soru||0}"> soru ×</label><label><input type="number" min="0" step="0.5" inputmode="decimal" data-pf="dps" value="${+i.dps||0}"> dk</label></div>
+    <div class="row">${i.done?`<span class="mut">✓ Bitti${i.act?' · '+fmtMin(i.act/60)+' çalıştın':''}</span><button class="ghost" data-pa="undo">Geri al</button>`:(run?'<span class="tag">⏱ çalışılıyor</span>':`<button class="pri" data-pa="start" ${timer?'disabled title="Önce şu anki çalışmayı bitir"':''}>▶ Başla</button><button class="ghost" data-pa="done">✓ Bitti</button>`)}<button class="ghost" data-pa="up" aria-label="Yukarı taşı">↑</button><button class="ghost" data-pa="del">Sil</button></div></div>`}).join('');
   return `${timer?timerPanel():''}<div class="dayhead"><div><h2 style="margin:0">${isToday?'Bugün':esc(dayLabel(d))}</h2>${isToday?`<small class="mut">${esc(dayLabel(d))}</small>`:''}</div><div class="row"><button class="ghost" data-act="dprev" aria-label="Önceki gün">‹</button>${isToday?'':'<button class="ghost" data-act="dtoday">Bugün</button>'}<button class="ghost" data-act="dnext" aria-label="Sonraki gün">›</button></div></div>
   <div class="tot"><div class="row" style="justify-content:space-between;align-items:flex-end"><span><span class="big">${fmtMin(actMin(d))}</span><br><small class="mut">kronometreyle çalışılan · plana göre %${dayPct(d)||0}</small></span></div><div class="bar"><i style="width:${Math.min(100,dayPct(d)||0)}%"></i></div><small class="mut">Planlanan ${fmtMin(tot)} · ${items.length} iş · ${items.filter(i=>i.done).length} bitti</small></div>
   ${list||'<div class="empty">Bu gün için plan yok. Sağ alttaki + ile ders ekle.</div>'}
-  <button class="fab" data-act="addOpen" aria-label="Ders ekle">+</button>${sheet}`;
+  <button class="fab" data-act="addOpen" aria-label="Ders ekle">+</button>${sheetHTML()}`;
 }
 
 function viewWeek(){
@@ -477,10 +482,10 @@ function viewWeek(){
   const today=dayKey(Date.now());let wp=0,wa=0;
   const cols=[...Array(7)].map((_,i)=>{const d=new Date(ws);d.setDate(d.getDate()+i);const k=dayKey(d);const items=(plans[k]||{}).items||[];
     const p=items.reduce((a,x)=>a+pm(x),0),a=secsBy(s=>s.day===k)/60;wp+=p;wa+=a;
-    const evs=items.map(x=>`<button class="ev ${x.done?'done':''}" style="${cv(x.k)};min-height:${Math.round(Math.max(40,Math.min(170,pm(x)*0.9)))}px" data-day="${k}"><b>${esc(NAMES[x.k])}</b>${x.label?esc(x.label)+'<br>':''}${fmtMin(pm(x))}${x.done?' ✓':''}</button>`).join('');
-    return `<div class="wd ${k===today?'today':''}"><button class="dh" data-day="${k}"><span>${esc(d.toLocaleDateString('tr-TR',{weekday:'long'}))}</span><b>${d.getDate()}</b></button>${evs||'<small class="mut">Plan yok</small>'}<div class="foot">Plan ${fmtMin(p)}<br>Çalışılan ${fmtMin(a)}</div></div>`}).join('');
+    const evs=items.map(x=>`<button class="ev ${x.done?'done':''}" style="${cv(x.k)};min-height:${Math.round(Math.max(58,Math.min(260,pm(x)*1.3)))}px" data-day="${k}"><b>${esc(NAMES[x.k])}</b>${x.label?esc(x.label)+'<br>':''}${fmtMin(pm(x))}${x.done?' ✓':''}</button>`).join('');
+    return `<div class="wd ${k===today?'today':''}"><button class="dh" data-day="${k}"><span>${esc(d.toLocaleDateString('tr-TR',{weekday:'long'}))}</span><b>${d.getDate()}</b></button>${evs||'<small class="mut">Plan yok</small>'}<button class="wadd" data-wadd="${k}" aria-label="${esc(d.toLocaleDateString('tr-TR',{weekday:'long'}))} gününe ders ekle">+ Ekle</button><div class="foot">Plan ${fmtMin(p)}<br>Çalışılan ${fmtMin(a)}</div></div>`}).join('');
   const we=new Date(ws);we.setDate(we.getDate()+6);const rng=ws.toLocaleDateString('tr-TR',{day:'numeric',month:'long'})+' – '+we.toLocaleDateString('tr-TR',{day:'numeric',month:'long'});
-  return `<div class="dayhead"><div><h2 style="margin:0">${wOff===0?'Bu hafta':esc(rng)}</h2><small class="mut">${wOff===0?esc(rng)+' · ':''}Plan ${fmtMin(wp)} · çalışılan ${fmtMin(wa)}</small></div><div class="row"><button class="ghost" data-act="wprev" aria-label="Önceki hafta">‹</button>${wOff?'<button class="ghost" data-act="wnow">Bu hafta</button>':''}<button class="ghost" data-act="wnext" aria-label="Sonraki hafta">›</button></div></div><div class="scroll"><div class="week">${cols}</div></div><p class="mut">Bir güne dokun: o günün planı açılır, oradan ders eklersin.</p>`;
+  return `<div class="dayhead"><div><h2 style="margin:0">${wOff===0?'Bu hafta':esc(rng)}</h2><small class="mut">${wOff===0?esc(rng)+' · ':''}Plan ${fmtMin(wp)} · çalışılan ${fmtMin(wa)}</small></div><div class="row"><button class="ghost" data-act="wprev" aria-label="Önceki hafta">‹</button>${wOff?'<button class="ghost" data-act="wnow">Bu hafta</button>':''}<button class="ghost" data-act="wnext" aria-label="Sonraki hafta">›</button></div></div><div class="scroll"><div class="week">${cols}</div></div><p class="mut">Bir günün altındaki <b>+ Ekle</b> ile o güne ders ekle. Bir derse ya da güne dokunursan o günün planı açılır.</p>${sheetHTML()}`;
 }
 
 function planAct(a,id,b){const {d,items}=curPlan();const i=items.findIndex(x=>x.id===id);if(i<0)return;const it=items[i];
@@ -500,7 +505,7 @@ document.addEventListener('click',e=>{
   const cg=e.target.closest&&e.target.closest('[data-cday]');if(cg){chartSel=cg.dataset.cday;render();return}
   if(e.target.closest&&e.target.closest('#flame')){popOpen=!popOpen;badges();return}
   if(e.target.closest&&e.target.closest('[data-act=popClose]')){popOpen=false;badges();return}
-  if(e.target.dataset&&e.target.dataset.close){addOpen=false;addK=null;render();return}
+  if(e.target.dataset&&e.target.dataset.close){addOpen=false;addK=null;addDay=null;render();return}
   const b=e.target.closest('button');if(!b||b.disabled)return;
   if(b.dataset.course){sel=b.dataset.course;render();scrollTo(0,0);const n=document.querySelector('.item.next');if(n)n.scrollIntoView({block:'center'});return}
   if(b.dataset.del){if(b.dataset.confirm){store.delSession(b.dataset.del)}else{b.dataset.confirm=1;b.textContent='Emin misin?'}return}
@@ -509,14 +514,15 @@ document.addEventListener('click',e=>{
   if(b.dataset.tdone){const k=sel,p=structuredClone(prog[k]||{s:{},d:[]});p.d=p.d||[];const i=p.d.indexOf(b.dataset.tdone);i<0?p.d.push(b.dataset.tdone):p.d.splice(i,1);store.setProg(k,p);return}
   if(b.dataset.tstart){const bk=BK(sel),t=bk.top.find(x=>x.id===b.dataset.tstart);startTimer({k:bk.k,label:t.n,bt:t.id});return}
   if(b.dataset.addk){addK=b.dataset.addk;render();updSum();return}
+  if(b.dataset.wadd){addDay=b.dataset.wadd;addOpen=true;addK=null;return render()}
   if(b.dataset.day){pday=b.dataset.day;if(location.hash==='#bugun')render();else location.hash='#bugun';return}
   if(b.dataset.pa){planAct(b.dataset.pa,b.closest('[data-pid]').dataset.pid,b);return}
   const a=b.dataset.act;if(!a)return;
   const mv=n=>{const x=new Date((pday||dayKey(Date.now()))+'T12:00');x.setDate(x.getDate()+n);pday=dayKey(x);render()};
   if(a==='dprev')return mv(-1);if(a==='dnext')return mv(1);if(a==='dtoday'){pday=dayKey(Date.now());return render()}
   if(a==='wprev'){wOff--;return render()}if(a==='wnext'){wOff++;return render()}if(a==='wnow'){wOff=0;return render()}
-  if(a==='addOpen'){addOpen=true;addK=null;return render()}
-  if(a==='addClose'){addOpen=false;addK=null;return render()}
+  if(a==='addOpen'){addOpen=true;addK=null;addDay=null;return render()}
+  if(a==='addClose'){addOpen=false;addK=null;addDay=null;return render()}
   if(a==='addBack'){addK=null;return render()}
   if(a==='addCamp'){const c=CAMPS.find(x=>x.k===addK);const it=c.items.find(x=>x.id===$('aItem').value);
     const {d,items}=curPlan();const soru=+$('aSoru').value||0,dps=+$('aDps').value||0,vs=remSecs(c,it),now=Date.now();
@@ -524,13 +530,13 @@ document.addEventListener('click',e=>{
       if(vs>0||!soru)items.push({id:'p'+now,k:c.k,item:it.id,part:'konu',label:it.l+' · konu anlatımı',sub:it.u+' · '+nv+' video',vs,soru:0,dps,extra:0,done:false});
       if(soru)items.push({id:'p'+(now+1),k:c.k,item:it.id,part:'test',label:it.l+' · '+(c.k==='amat'?'soru bankası':'testler'),sub:it.u+(testStr(it)?' · '+testStr(it):''),vs:0,soru,dps,extra:0,done:false})}
     else items.push({id:'p'+now,k:c.k,item:it.id,label:it.l,sub:it.u+(testStr(it)?' · '+testStr(it):''),vs,soru,dps,extra:0,done:false});
-    addK=null;addOpen=false;return store.setPlan(d,{items})}
+    addK=null;addOpen=false;addDay=null;return store.setPlan(d,{items})}
   if(a==='addPara'){const ids=[...document.querySelectorAll('[data-pt]')].filter(x=>x.checked&&!x.disabled).map(x=>x.dataset.pt);if(!ids.length)return;
-    const {d,items}=curPlan();items.push({id:'p'+Date.now(),k:'paragraf',item:'',ptests:ids,label:paraLabel(ids),sub:ids.length+' test · '+paraQ(ids)+' soru',vs:0,soru:+$('aSoru').value||0,dps:+$('aDps').value||0,extra:0,done:false});addK=null;addOpen=false;return store.setPlan(d,{items})}
+    const {d,items}=curPlan();items.push({id:'p'+Date.now(),k:'paragraf',item:'',ptests:ids,label:paraLabel(ids),sub:ids.length+' test · '+paraQ(ids)+' soru',vs:0,soru:+$('aSoru').value||0,dps:+$('aDps').value||0,extra:0,done:false});addK=null;addOpen=false;addDay=null;return store.setPlan(d,{items})}
   if(a==='addTopic'){const bk=BK(addK),t=bk.top.find(x=>x.id===$('aItem').value);
-    const {d,items}=curPlan();items.push({id:'p'+Date.now(),k:bk.k,item:'',bt:t.id,label:t.n,sub:t.b+' · çözülen '+tsolved(bk.k,t.id)+'/'+ttot(t),vs:0,soru:+$('aSoru').value||0,dps:+$('aDps').value||0,extra:0,done:false});addK=null;addOpen=false;return store.setPlan(d,{items})}
+    const {d,items}=curPlan();items.push({id:'p'+Date.now(),k:bk.k,item:'',bt:t.id,label:t.n,sub:t.b+' · çözülen '+tsolved(bk.k,t.id)+'/'+ttot(t),vs:0,soru:+$('aSoru').value||0,dps:+$('aDps').value||0,extra:0,done:false});addK=null;addOpen=false;addDay=null;return store.setPlan(d,{items})}
   if(a==='startPara'){const ids=nextPara();return startTimer({k:'paragraf',label:paraLabel(ids),ptests:ids,soru:paraQ(ids)})}
-  if(a==='addFree'){const {d,items}=curPlan();items.push({id:'p'+Date.now(),k:addK,item:'',label:'',sub:$('aTopic').value.trim(),vs:0,soru:+$('aSoru').value||0,dps:+$('aDps').value||0,extra:+$('aExtra').value||0,done:false});addK=null;addOpen=false;return store.setPlan(d,{items})}
+  if(a==='addFree'){const {d,items}=curPlan();items.push({id:'p'+Date.now(),k:addK,item:'',label:'',sub:$('aTopic').value.trim(),vs:0,soru:+$('aSoru').value||0,dps:+$('aDps').value||0,extra:+$('aExtra').value||0,done:false});addK=null;addOpen=false;addDay=null;return store.setPlan(d,{items})}
   const det=b.closest('details');
   const c=sel&&CAMPS.find(x=>x.k===sel);const it=det&&c&&c.items.find(x=>x.id===det.dataset.item);
   if(a==='home'){sel=null;render()}
@@ -554,7 +560,7 @@ document.addEventListener('click',e=>{
     if(t.plan){const pl=structuredClone((plans[t.plan.day]||{}).items||[]);const pi=pl.find(x=>x.id===t.plan.id);if(pi){pi.done=true;pi.act=(pi.act||0)+sec;store.setPlan(t.plan.day,{items:pl})}}
     finishing=false;store.clearTimer()}
 });
-function route(){view=(location.hash||'#bugun').slice(1);if(!['bugun','hafta','calis','kayitlar','denemeler'].includes(view))view='bugun';if(view==='bugun'&&!pday)pday=dayKey(Date.now());render()}
+function route(){view=(location.hash||'#bugun').slice(1);if(!['bugun','hafta','calis','kayitlar','denemeler'].includes(view))view='bugun';document.body.classList.toggle('wide',view==='hafta');addOpen=false;addK=null;addDay=null;if(view==='bugun'&&!pday)pday=dayKey(Date.now());render()}
 addEventListener('hashchange',route);
 document.addEventListener('change',e=>{const t=e.target;
   if(t.dataset.pf){const id=t.closest('[data-pid]').dataset.pid;const {d,items}=curPlan();const it=items.find(x=>x.id===id);if(it){it[t.dataset.pf]=Math.max(0,+t.value||0);store.setPlan(d,{items})}}
@@ -564,7 +570,7 @@ document.addEventListener('change',e=>{const t=e.target;
   else if(t.id==='aItem'&&BK(addK)){const bk=BK(addK);$('aInfo').innerHTML=topicInfo(bk,bk.top.find(x=>x.id===t.value))}
   else if(t.id==='aItem'){const c=CAMPS.find(x=>x.k===addK);const it=c.items.find(x=>x.id===t.value);$('aInfo').innerHTML=itemInfo(c,it);$('aSoru').value=it.q||0;const sp=document.querySelector('.pan .calc span');if(sp)sp.textContent='Video '+Math.round(remSecs(c,it)/60)+' dk +';updSum()}});
 document.addEventListener('input',e=>{if(['aSoru','aDps','aExtra'].includes(e.target.id))updSum()});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&addOpen){addOpen=false;addK=null;render()}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&addOpen){addOpen=false;addK=null;addDay=null;render()}});
 setInterval(()=>{if(timer&&!timer.pausedAt){const c=$('clock');if(c)c.textContent=fmtClock(elapsed(timer));header()}},1000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)render()});
 
