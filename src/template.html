@@ -575,6 +575,9 @@ setInterval(()=>{if(timer&&!timer.pausedAt){const c=$('clock');if(c)c.textConten
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)render()});
 
 /* boot */
+const BUILD='__BUILD__';
+async function checkUpdate(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=(await r.json()).build;if(v&&v!==BUILD&&!timer){location.reload()}else if(v&&v!==BUILD&&!$('upd')){document.body.insertAdjacentHTML('afterbegin','<button id="upd" class="note" style="position:fixed;left:50%;transform:translateX(-50%);top:8px;z-index:99;min-height:44px" onclick="location.reload()">Yeni sürüm hazır · yenilemek için dokun</button>')}}catch(e){}}
+if(location.protocol.startsWith('http')){setTimeout(checkUpdate,3000);setInterval(checkUpdate,5*60*1000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()})}
 const FB=__FBCONFIG__;
 const KEY=(()=>{const u=new URL(location.href);const k=u.searchParams.get('k');if(k){try{localStorage.setItem('yks_k',k)}catch(e){}return k}try{return localStorage.getItem('yks_k')}catch(e){return null}})();
 async function fbConnect(){
