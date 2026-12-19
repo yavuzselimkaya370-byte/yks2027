@@ -89,7 +89,10 @@ nav a.on{background:var(--card2);color:var(--ink)}
 .tk.ok{opacity:.35;text-decoration:line-through;cursor:default}
 button.tk{color:var(--ink)}
 .tk.on{background:var(--c);color:#0e0e0f;border-color:var(--c)}.tk.on small{color:#0e0e0f}
-.kgrid{grid-template-columns:repeat(auto-fill,minmax(92px,1fr))}
+.vgrid{display:flex;flex-wrap:wrap;gap:6px;padding:8px 0}
+.tk.vk{flex:1 1 170px;max-width:100%;align-items:flex-start;text-align:left;padding:6px 10px;font-weight:600;font-size:14px;line-height:1.25;min-height:48px}
+.tday .dsel small{display:block;font-weight:400;font-size:12px;color:var(--mut)}
+.ty-coz{--tc:#a8b86a}.ty-tek{--tc:#8c90a3}
 .tday{display:grid;grid-template-columns:96px 1fr;gap:8px;align-items:center;border-top:1px solid var(--line)}
 .tday .dsel{min-height:40px;padding:0 8px;font-size:14px}
 .tk[class*=ty-]{border-top:4px solid var(--tc)}
@@ -446,50 +449,61 @@ const dayLabel=d=>new Date(d+'T12:00').toLocaleDateString('tr-TR',{weekday:'long
 const itemInfo=(c,it)=>`<div style="display:grid;gap:6px"><small class="mut">${it.u} · ${it.v.length} video · ${fmtDur(it.s)}</small><div class="tl">${it.v.map(v=>`<span>${esc(v.t)}${v.d?' · '+Math.round(v.d/60)+' dk':''}</span>`).join('')}</div>${(it.tl&&it.tl.length)?`<small class="mut">Testler (${esc(c.tb)}) · toplam ${it.q} soru</small><div class="tl">${it.tl.map(t=>`<span>${esc(t[0])} · ${t[1]} soru</span>`).join('')}</div>`:(it.te?`<small class="mut">Test ${esc(it.te)}</small>`:'<small class="mut">Bu gün test yok</small>')}</div>`;
 const remSecs=(c,it)=>{const st=itemState(c,it);return Math.round(it.s*Math.max(0,(it.v.length-st.v.length)/it.v.length))};
 const testStr=it=>it.tl&&it.tl.length?it.tl.map(t=>t[0]).join(', ')+' ('+it.q+' soru)':it.te;
-/* soru bankası + çoklu konu seçimi */
+/* soru bankası + video video konu seçimi */
 const TTYPE=n=>/^ÖSYM/i.test(n)?'osym':/^Deneme/i.test(n)?'den':/^Temel Tan/i.test(n)?'tt':/^Bölüm Bitirme/i.test(n)?'bbt':/^Efi/i.test(n)?'efi':'test';
-const TTN={test:'Test',tt:'Temel Tanım',bbt:'Bölüm Bitirme',efi:'Efişinado',osym:'ÖSYM',den:'Deneme'};
+const VTYPE=t=>/Bölüm Bitirme/i.test(t)?'bbt':/Efişinado/i.test(t)?'efi':/Deneme/i.test(t)?'den':/YouG[İI]S/i.test(t)?'coz':/Fasikül|checkpoint|tekrar/i.test(t)?'tek':/çözüm|soru|örnek/i.test(t)?'coz':'konu';
+const TTN={test:'Test',tt:'Temel Tanım',bbt:'Bölüm Bitirme',efi:'Efişinado',osym:'ÖSYM',den:'Deneme',konu:'Konu anlatımı',coz:'Soru çözümü',tek:'Tekrar / özet'};
 const tShort=n=>n.replace(/^Temel Tanım Testi\s*/i,'TT ').replace(/^Bölüm Bitirme Testi\s*/i,'BBT ').replace(/^Efişinado Testi\s*/i,'EFİ ').replace(/^ÖSYM Test\s*/i,'ÖSYM ').replace(/^Deneme\s*/i,'D ').replace(/^Test\s*/i,'T');
-function tDone(c,it,i){const st=((prog[c.k]||{}).d||{})[it.id]||{};return !!st.t||(st.ts||[]).includes(i)}
-function campPlanned(c){const items=new Set(),tests=new Set();Object.values(plans).forEach(p=>(p.items||[]).forEach(x=>{if(x.k!==c.k||x.done)return;
-  if(x.items)x.items.forEach(id=>items.add(id));else if(x.item&&x.part!=='test')items.add(x.item);
-  if(x.tsel)x.tsel.forEach(t=>tests.add(t));else if(x.item&&x.part!=='konu'){const it=c.items.find(y=>y.id===x.item);(it&&it.tl||[]).forEach((_,i)=>tests.add(x.item+':'+i))}}));return {items,tests}}
-const vidDone=(c,it)=>{const st=((prog[c.k]||{}).d||{})[it.id]||{};return it.v.every((_,i)=>(st.v||[]).includes(i))};
+const vDur=(it,j)=>it.v[j].d||it.s/it.v.length;
+const stOf=(c,it)=>((prog[c.k]||{}).d||{})[it.id]||{};
+const vDone=(c,it,j)=>(stOf(c,it).v||[]).includes(j);
+function tDone(c,it,i){const st=stOf(c,it);return !!st.t||(st.ts||[]).includes(i)}
+const vidDone=(c,it)=>it.v.every((_,j)=>vDone(c,it,j));
+function campPlanned(c){const vids=new Set(),tests=new Set();Object.values(plans).forEach(p=>(p.items||[]).forEach(x=>{if(x.k!==c.k||x.done)return;
+  if(x.vsel)x.vsel.forEach(v=>vids.add(v));else{const ids=x.items||(x.item&&x.part!=='test'?[x.item]:[]);ids.forEach(id=>{const it=c.items.find(y=>y.id===id);(it?it.v:[]).forEach((_,j)=>vids.add(id+':'+j))})}
+  if(x.tsel)x.tsel.forEach(t=>tests.add(t));else if(x.item&&x.part!=='konu'){const it=c.items.find(y=>y.id===x.item);(it&&it.tl||[]).forEach((_,i)=>tests.add(x.item+':'+i))}}));return {vids,tests}}
 let csel=null;
-function cselInit(c){const pl=campPlanned(c);const def=c.items.find(it=>it.v.length&&!vidDone(c,it)&&!pl.items.has(it.id));
-  csel={k:c.k,items:new Set(def?[def.id]:[]),tests:new Set(),dur:null,soru:null,dps:c.k==='amat'?2:1.5};if(def)autoTests(c,def,true)}
+function cselInit(c){const pl=campPlanned(c);const def=c.items.find(it=>it.v.some((_,j)=>!vDone(c,it,j)&&!pl.vids.has(it.id+':'+j)));
+  csel={k:c.k,vids:new Set(),tests:new Set(),dur:null,soru:null,dps:c.k==='amat'?2:1.5};if(def)dayVids(c,def,true)}
+function dayVids(c,it,on){const pl=campPlanned(c);it.v.forEach((_,j)=>{const id=it.id+':'+j;if(on){if(!vDone(c,it,j)&&!pl.vids.has(id))csel.vids.add(id)}else csel.vids.delete(id)});autoTests(c,it,on)}
 function autoTests(c,it,on){const pl=campPlanned(c);(it.tl||[]).forEach((_,i)=>{const id=it.id+':'+i;if(on){if(!tDone(c,it,i)&&!pl.tests.has(id))csel.tests.add(id)}else csel.tests.delete(id)})}
-const ordItems=(c,ids)=>c.items.filter(it=>ids.has?ids.has(it.id):ids.includes(it.id));
+const ordItems=(c,ids)=>c.items.filter(it=>ids.has(it.id));
 function rangeLabel(c,its){if(!its.length)return '';const pre=its[0].l.replace(/\s*\S+$/,'');const ns=its.map(it=>it.l.replace(/^.*\s/,''));
   if(ns.every(n=>/^\d+$/.test(n))){const a=ns.map(Number);const runs=[];a.forEach(n=>{const r=runs[runs.length-1];if(r&&n===r[1]+1)r[1]=n;else runs.push([n,n])});return pre+' '+runs.map(r=>r[0]===r[1]?r[0]:r[0]+'–'+r[1]).join(', ')}
   return its.map(it=>it.l).join(', ')}
-function cselNums(c){const its=ordItems(c,csel.items);const vs=its.reduce((a,it)=>a+remSecs(c,it),0);const vmin=Math.round(vs/60);
-  const tsel=[...csel.tests];const q=tsel.reduce((a,id)=>{const [iid,i]=id.split(':');const it=c.items.find(x=>x.id===iid);return a+((it&&it.tl[+i]||[])[1]||0)},0);
-  const dur=csel.dur!=null?csel.dur:vmin,soru=csel.soru!=null?csel.soru:q;return {its,vs,vmin,dur,q,soru,tsel,total:(its.length?dur:0)+soru*csel.dps}}
+const ordIds=(c,set,key)=>c.items.flatMap(it=>(key==='v'?it.v:(it.tl||[])).map((_,j)=>it.id+':'+j)).filter(id=>set.has(id));
+function cselNums(c){const vsel=ordIds(c,csel.vids,'v');const its=ordItems(c,new Set(vsel.map(x=>x.split(':')[0])));
+  const vs=Math.round(vsel.reduce((a,id)=>{const [iid,j]=id.split(':');const it=c.items.find(x=>x.id===iid);return a+vDur(it,+j)},0));const vmin=Math.round(vs/60);
+  const tsel=ordIds(c,csel.tests,'t');const q=tsel.reduce((a,id)=>{const [iid,i]=id.split(':');const it=c.items.find(x=>x.id===iid);return a+((it&&it.tl[+i]||[])[1]||0)},0);
+  const dur=csel.dur!=null?csel.dur:vmin,soru=csel.soru!=null?csel.soru:q;return {vsel,its,vs,vmin,dur,q,soru,tsel,total:(vsel.length?dur:0)+soru*csel.dps}}
+const legend=ts=>`<div class="tlegend">${ts.map(t=>`<span class="tk ty-${t} on"><span>${TTN[t]}</span></span>`).join('')}</div>`;
 function campSheet(c){if(!csel||csel.k!==c.k)cselInit(c);const pl=campPlanned(c),n=cselNums(c);
   const groups=[];c.items.forEach(it=>{let g=groups.find(x=>x.u===it.u);if(!g)groups.push(g={u:it.u,items:[]});g.items.push(it)});
-  const konu=groups.filter(g=>g.items.some(it=>it.v.length)).map(g=>{const dn=g.items.filter(it=>vidDone(c,it)).length;const open=g.items.some(it=>csel.items.has(it.id));
-    return `<details class="sgrp" ${open?'open':''}><summary>${esc(g.u)} <span class="mut">· ${dn}/${g.items.length}</span></summary><div class="tgrid kgrid">${g.items.filter(it=>it.v.length).map(it=>{const d=vidDone(c,it),on=csel.items.has(it.id),p=pl.items.has(it.id);
-      return `<button class="tk ${d?'ok':''} ${on?'on':''}" data-ksel="${esc(it.id)}" ${d?'disabled':''}><span>${esc(it.l)}${p&&!on?' •':''}</span><small>${Math.round((d?it.s:remSecs(c,it))/60)} dk</small></button>`}).join('')}</div></details>`}).join('');
+  const vtypes=[...new Set(c.items.flatMap(it=>it.v.map(v=>VTYPE(v.t))))].map(t=>t==='konu'?'test':t);
+  const konu=groups.filter(g=>g.items.some(it=>it.v.length)).map(g=>{const all=g.items.flatMap(it=>it.v.map((_,j)=>[it,j]));const dn=all.filter(([it,j])=>vDone(c,it,j)).length;
+    const open=all.some(([it,j])=>csel.vids.has(it.id+':'+j));
+    return `<details class="sgrp" ${open?'open':''}><summary>${esc(g.u)} <span class="mut">· ${dn}/${all.length} video</span></summary>${g.items.filter(it=>it.v.length).map(it=>`<div class="tday"><button class="ghost dsel" data-kday="${esc(it.id)}">${esc(it.l)}<small>${Math.round(it.s/60)} dk</small></button><div class="vgrid">${it.v.map((v,j)=>{const id=it.id+':'+j,d=vDone(c,it,j),on=csel.vids.has(id),p=pl.vids.has(id),ty=VTYPE(v.t);
+      return `<button class="tk vk ty-${ty==='konu'?'test':ty} ${d?'ok':''} ${on?'on':''}" data-vsel="${id}" ${d?'disabled':''}><span>${esc(v.t)}${p&&!on?' •':''}${v.w?' ⚠️':''}</span><small>${Math.round(vDur(it,j)/60)} dk</small></button>`}).join('')}</div></div>`).join('')}</details>`}).join('');
   const types=[...new Set(c.items.flatMap(it=>(it.tl||[]).map(t=>TTYPE(t[0]))))];
   const bank=groups.filter(g=>g.items.some(it=>it.tl&&it.tl.length)).map(g=>{const all=g.items.flatMap(it=>(it.tl||[]).map((_,i)=>[it,i]));const dn=all.filter(([it,i])=>tDone(c,it,i)).length;
     const open=all.some(([it,i])=>csel.tests.has(it.id+':'+i));
     return `<details class="sgrp" ${open?'open':''}><summary>${esc(g.u)} <span class="mut">· ${dn}/${all.length} test</span></summary>${g.items.filter(it=>it.tl&&it.tl.length).map(it=>`<div class="tday"><button class="ghost dsel" data-tday="${esc(it.id)}">${esc(it.l)}</button><div class="tgrid">${it.tl.map((t,i)=>{const id=it.id+':'+i,d=tDone(c,it,i),on=csel.tests.has(id),p=pl.tests.has(id);
       return `<button class="tk ty-${TTYPE(t[0])} ${d?'ok':''} ${on?'on':''}" data-tsel="${id}" ${d?'disabled':''} title="${esc(t[0])}"><span>${esc(tShort(t[0]))}${p&&!on?' •':''}</span><small>${t[1]} soru</small></button>`}).join('')}</div></div>`).join('')}</details>`}).join('');
-  return `<div style="${cv(c.k)};display:grid;gap:10px"><small class="mut">Konu ve testleri ayrı ayrı seç. Gün/ünite seçince testleri de otomatik seçilir, istediğini çıkarabilirsin. Soluk olanlar bitti, • planda var.</small>
-  <p class="sec" style="margin:6px 0 0">📺 Konu anlatımı</p>${konu||'<small class="mut">Videosu kalan gün yok.</small>'}
-  <div class="calc"><span>Videolar ${n.vmin} dk ·</span><label>Konu süresi <input id="cDur" type="number" min="0" inputmode="numeric" value="${n.dur}"> dk</label></div>
-  <p class="sec" style="margin:10px 0 0">📝 Soru bankası · ${esc(c.tb)}</p><div class="tlegend">${types.map(t=>`<span class="tk ty-${t} on"><span>${TTN[t]}</span></span>`).join('')}</div>${bank||'<small class="mut">Bu derste test yok.</small>'}
+  return `<div style="${cv(c.k)};display:grid;gap:10px"><small class="mut">Videoları ve testleri tek tek seç. Soldaki gün/ünite butonu o günün hepsini seçer ya da kaldırır (testleri de). Soluk olanlar bitti, • başka planda var.</small>
+  <p class="sec" style="margin:6px 0 0">📺 Konu anlatımı · videolar</p>${legend(vtypes).replace('>Test<','>Konu anlatımı<')}${konu||'<small class="mut">Videosu kalan gün yok.</small>'}
+  <div class="calc"><span>${n.vsel.length} video · ${n.vmin} dk ·</span><label>Konu süresi <input id="cDur" type="number" min="0" inputmode="numeric" value="${n.dur}"> dk</label></div>
+  <p class="sec" style="margin:10px 0 0">📝 Soru bankası · ${esc(c.tb)}</p>${legend(types)}${bank||'<small class="mut">Bu derste test yok.</small>'}
   <div class="calc"><span>${n.tsel.length} test ·</span><label><input id="cSoru" type="number" min="0" inputmode="numeric" value="${n.soru}"> soru ×</label><label><input id="cDps" type="number" step="0.5" min="0" inputmode="decimal" value="${csel.dps}"> dk/soru</label></div>
-  <div class="row" style="justify-content:space-between;position:sticky;bottom:-18px;background:#1b1b1e;padding:10px 0"><span class="mut">${n.its.length?`Konu ${fmtMin(n.dur)}`:''}${n.its.length&&n.tsel.length?' + ':''}${n.tsel.length?`Test ${fmtMin(n.soru*csel.dps)}`:''} · <b class="sum">${fmtMin(n.total)}</b></span><button class="pri" data-act="addCamp2" ${n.its.length||n.tsel.length?'':'disabled'}>Plana ekle</button></div></div>`}
+  <div class="row" style="justify-content:space-between;position:sticky;bottom:-18px;background:#1b1b1e;padding:10px 0"><span class="mut">${n.vsel.length?`Konu ${fmtMin(n.dur)}`:''}${n.vsel.length&&n.tsel.length?' + ':''}${n.tsel.length?`Test ${fmtMin(n.soru*csel.dps)}`:''} · <b class="sum">${fmtMin(n.total)}</b></span><button class="pri" data-act="addCamp2" ${n.vsel.length||n.tsel.length?'':'disabled'}>Plana ekle</button></div></div>`}
 function addCampCards(c){const n=cselNums(c);const {d,items}=curPlan();const now=Date.now();
-  if(n.its.length){const nv=n.its.reduce((a,it)=>a+it.v.length,0);items.push({id:'p'+now,k:c.k,part:'konu',items:n.its.map(it=>it.id),label:rangeLabel(c,n.its)+' · konu anlatımı',sub:[...new Set(n.its.map(it=>it.u))].join(', ')+' · '+nv+' video',vs:n.vs,dur:csel.dur!=null?csel.dur:null,soru:0,dps:csel.dps,extra:0,done:false})}
-  if(n.tsel.length){const tits=ordItems(c,new Set(n.tsel.map(x=>x.split(':')[0])));const ts=c.items.flatMap(it=>(it.tl||[]).map((_,i)=>it.id+':'+i)).filter(id=>csel.tests.has(id));
-    items.push({id:'p'+(now+1),k:c.k,part:'test',tsel:ts,label:rangeLabel(c,tits)+' · '+(c.k==='amat'?'soru bankası':'testler'),sub:ts.length+' test · '+n.q+' soru · '+c.tb,vs:0,soru:n.soru,dps:csel.dps,extra:0,done:false})}
+  if(n.vsel.length)items.push({id:'p'+now,k:c.k,part:'konu',items:n.its.map(it=>it.id),vsel:n.vsel,label:rangeLabel(c,n.its)+' · konu anlatımı',sub:[...new Set(n.its.map(it=>it.u))].join(', ')+' · '+n.vsel.length+' video',vs:n.vs,dur:csel.dur!=null?csel.dur:null,soru:0,dps:csel.dps,extra:0,done:false});
+  if(n.tsel.length){const tits=ordItems(c,new Set(n.tsel.map(x=>x.split(':')[0])));
+    items.push({id:'p'+(now+1),k:c.k,part:'test',tsel:n.tsel,label:rangeLabel(c,tits)+' · '+(c.k==='amat'?'soru bankası':'testler'),sub:n.tsel.length+' test · '+n.q+' soru · '+c.tb,vs:0,soru:n.soru,dps:csel.dps,extra:0,done:false})}
   csel=null;addK=null;addOpen=false;addDay=null;return store.setPlan(d,{items})}
 function cardTimer(c,it){let ids=it.items||(it.item?[it.item]:[]);let tsel=it.tsel||null;
   if(!it.items&&!it.tsel&&it.item){const ci=c.items.find(x=>x.id===it.item);if(it.part!=='konu')tsel=(ci&&ci.tl||[]).map((_,i)=>ci.id+':'+i);if(it.part==='test')ids=[]}
-  const vids=[];if(it.part!=='test')ids.forEach(id=>{const ci=c.items.find(x=>x.id===id);if(!ci)return;const st=((prog[c.k]||{}).d||{})[id]||{};ci.v.forEach((v,j)=>{if(!(st.v||[]).includes(j))vids.push({i:id+':'+j,t:(ids.length>1?ci.l+' · ':'')+v.t})})});
+  const multi=ids.length>1;const vlist=it.vsel||(it.part==='test'?[]:ids.flatMap(id=>{const ci=c.items.find(x=>x.id===id);return ci?ci.v.map((_,j)=>id+':'+j):[]}));
+  const vids=vlist.filter(x=>{const [iid,j]=x.split(':');const ci=c.items.find(y=>y.id===iid);return ci&&!vDone(c,ci,+j)}).map(x=>{const [iid,j]=x.split(':');const ci=c.items.find(y=>y.id===iid);return {i:x,t:(multi?ci.l+' · ':'')+ci.v[+j].t}});
   const tl=(tsel||[]).filter(id=>{const [iid,i]=id.split(':');const ci=c.items.find(x=>x.id===iid);return ci&&!tDone(c,ci,+i)});
   return {vids,tsel:tl,tests:tl.length?tl.map(id=>{const [iid,i]=id.split(':');const ci=c.items.find(x=>x.id===iid);return tShort(ci.tl[+i][0])}).join(', '):''}}
 function updSum(){const o=$('aSum');if(!o)return;const c=CAMPS.find(x=>x.k===addK);const it=c&&$('aItem')?c.items.find(x=>x.id===$('aItem').value):null;
@@ -571,8 +585,9 @@ document.addEventListener('click',e=>{
   if(b.dataset.tdone){const k=sel,p=structuredClone(prog[k]||{s:{},d:[]});p.d=p.d||[];const i=p.d.indexOf(b.dataset.tdone);i<0?p.d.push(b.dataset.tdone):p.d.splice(i,1);store.setProg(k,p);return}
   if(b.dataset.tstart){const bk=BK(sel),t=bk.top.find(x=>x.id===b.dataset.tstart);startTimer({k:bk.k,label:t.n,bt:t.id});return}
   if(b.dataset.addk){addK=b.dataset.addk;render();updSum();return}
-  if(b.dataset.ksel||b.dataset.tsel||b.dataset.tday){const c=CAMPS.find(x=>x.k===addK);if(!c||!csel)return;
-    if(b.dataset.ksel){const it=c.items.find(x=>x.id===b.dataset.ksel);if(csel.items.has(it.id)){csel.items.delete(it.id);autoTests(c,it,false)}else{csel.items.add(it.id);autoTests(c,it,true)}}
+  if(b.dataset.vsel||b.dataset.kday||b.dataset.tsel||b.dataset.tday){const c=CAMPS.find(x=>x.k===addK);if(!c||!csel)return;
+    if(b.dataset.vsel){const id=b.dataset.vsel;const iid=id.split(':')[0];const it=c.items.find(x=>x.id===iid);const had=[...csel.vids].some(x=>x.split(':')[0]===iid);if(csel.vids.has(id))csel.vids.delete(id);else{csel.vids.add(id);if(!had)autoTests(c,it,true)};csel.dur=null}
+    else if(b.dataset.kday){const it=c.items.find(x=>x.id===b.dataset.kday);const ids=it.v.map((_,j)=>it.id+':'+j).filter((_,j)=>!vDone(c,it,j));const all=ids.length&&ids.every(x=>csel.vids.has(x));dayVids(c,it,!all);csel.dur=null}
     else if(b.dataset.tsel){const id=b.dataset.tsel;csel.tests.has(id)?csel.tests.delete(id):csel.tests.add(id)}
     else{const it=c.items.find(x=>x.id===b.dataset.tday);const ids=it.tl.map((_,i)=>it.id+':'+i).filter((_,i)=>!tDone(c,it,i));const all=ids.every(x=>csel.tests.has(x));ids.forEach(x=>all?csel.tests.delete(x):csel.tests.add(x))}
     csel.soru=null;const sc=document.querySelector('.sheet .pan').scrollTop;render();const pn=document.querySelector('.sheet .pan');if(pn)pn.scrollTop=sc;return}
