@@ -2,6 +2,7 @@
 <html lang="tr">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Cache-Control" content="no-cache">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>YKS 2027 Çalışma</title>
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -575,9 +576,12 @@ setInterval(()=>{if(timer&&!timer.pausedAt){const c=$('clock');if(c)c.textConten
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)render()});
 
 /* boot */
-const BUILD='1797699516';
-async function checkUpdate(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=(await r.json()).build;if(v&&v!==BUILD&&!timer){location.reload()}else if(v&&v!==BUILD&&!$('upd')){document.body.insertAdjacentHTML('afterbegin','<button id="upd" class="note" style="position:fixed;left:50%;transform:translateX(-50%);top:8px;z-index:99;min-height:44px" onclick="location.reload()">Yeni sürüm hazır · yenilemek için dokun</button>')}}catch(e){}}
-if(location.protocol.startsWith('http')){setTimeout(checkUpdate,3000);setInterval(checkUpdate,5*60*1000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()})}
+const BUILD='1797699558';
+function goVersion(v){const u=new URL(location.href);u.searchParams.set('v',v);try{if(sessionStorage.getItem('yks_tried')===v)return;sessionStorage.setItem('yks_tried',v)}catch(e){}location.replace(u.toString())}
+async function checkUpdate(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=String((await r.json()).build||'');if(!v||v===BUILD)return;
+  if(!timer)return goVersion(v);
+  if(!$('upd'))document.body.insertAdjacentHTML('afterbegin','<button id="upd" class="note" style="position:fixed;left:50%;transform:translateX(-50%);top:8px;z-index:99;min-height:44px">Yeni sürüm hazır · yenilemek için dokun</button>');$('upd').onclick=()=>goVersion(v)}catch(e){}}
+if(location.protocol.startsWith('http')){checkUpdate();setInterval(checkUpdate,60*1000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});addEventListener('pageshow',e=>{if(e.persisted)checkUpdate()})}
 const FB={"projectId":"yks-2027-47b3c","authDomain":"yks-2027-47b3c.firebaseapp.com"};
 const KEY=(()=>{const u=new URL(location.href);const k=u.searchParams.get('k');if(k){try{localStorage.setItem('yks_k',k)}catch(e){}return k}try{return localStorage.getItem('yks_k')}catch(e){return null}})();
 async function fbConnect(){
