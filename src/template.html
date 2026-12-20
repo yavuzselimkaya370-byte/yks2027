@@ -98,7 +98,7 @@ button.tk{color:var(--ink)}
 .tday{display:grid;grid-template-columns:96px 1fr;gap:8px;align-items:center;border-top:1px solid var(--line)}
 .tday .dsel{min-height:40px;padding:0 8px;font-size:14px}
 .tk[class*=ty-]{border-top:4px solid var(--tc)}
-.ty-test{--tc:var(--c)}.ty-kaz{--tc:#e0b43c}.ty-ost{--tc:#2fa8de}.ty-orj{--tc:#d85c9c}.ty-cik{--tc:#e8843a}.ty-ogr{--tc:#5fb3a8}.ty-gel{--tc:#7f8fd6}.ty-sy{--tc:#d08a5a}.tgrid:has(.tsub){grid-template-columns:repeat(auto-fill,minmax(132px,1fr))}.tsub{display:block;font-size:10px;font-weight:500;opacity:.8;line-height:1.15;margin-top:2px;text-align:center}.ty-tt{--tc:#6f8fb3}.ty-bbt{--tc:#d48c4c}.ty-efi{--tc:#c27a9a}.ty-osym{--tc:#c9a64a}.ty-den{--tc:#4e9e9e}
+.ty-test{--tc:var(--c)}.ty-kaz{--tc:#e0b43c}.ty-ost{--tc:#2fa8de}.ty-orj{--tc:#d85c9c}.ty-cik{--tc:#e8843a}.ty-ogr{--tc:#5fb3a8}.ty-gel{--tc:#7f8fd6}.ty-sy{--tc:#d08a5a}.tgrid:has(.tsub){grid-template-columns:repeat(auto-fill,minmax(132px,1fr))}.tsub{display:block;font-size:10px;font-weight:500;opacity:.8;line-height:1.15;margin-top:2px;text-align:center}.ty-tt{--tc:#6f8fb3}.ty-bbt{--tc:#d48c4c}.ty-efi{--tc:#c27a9a}.ty-osym{--tc:#c9a64a}.ty-den{--tc:#4e9e9e}.ty-ana{--tc:#5fae7c}.ty-sen{--tc:#e0b43c}.ty-cek{--tc:#2fa8de}.ty-atm{--tc:#e8843a}.ty-mdn{--tc:#d85c9c}.ty-kt{--tc:#e0b43c}
 .tk.on[class*=ty-]{background:var(--tc);border-color:var(--tc)}
 .tlegend{display:flex;flex-wrap:wrap;gap:6px}.tlegend .tk{min-height:30px;padding:2px 10px;font-size:13px;cursor:default}
 @media(max-width:600px){.tday{grid-template-columns:1fr}}
@@ -226,11 +226,9 @@ const BOOKS=[
   {id:'b2',n:'Bölüm 2 · Yardımcı Düşünce',sh:'Yardımcı düşünce',q:[4,4,4,4,4,4,4,4,4,4,8,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,8,12,20]},
   {id:'b3',n:'Bölüm 3 · Efor Testleri',sh:'Efor',q:[10,8,8,7,6,7,8]},
   {id:'b4',n:'Bölüm 4 · Paragrafta Yapı',sh:'Yapı',q:[4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,8,4,4,4,4,4,10,20]},
-  {id:'b5',n:'Bölüm 5 · Paragrafta Anlatım',sh:'Anlatım',q:[4,4,4,4,4,4,4,4,10,17,20]}]},
- {k:'problem',n:'Problem',src:'Orijinal TYT Matematik 2025 · 3-4. bölüm',type:'topics',top:orjTop(['3. Bölüm','4. Bölüm'])},
- {k:'tytmat',n:'TYT Matematik',src:'Orijinal TYT Matematik 2025',type:'topics',top:orjTop(['1. Bölüm','2. Bölüm','5. Bölüm','6. Bölüm'])}];
+  {id:'b5',n:'Bölüm 5 · Paragrafta Anlatım',sh:'Anlatım',q:[4,4,4,4,4,4,4,4,10,17,20]}]}];
 const BK=k=>BOOKS.find(b=>b.k===k);
-const GROUPS=[['AYT',['amat','aorj','afiz','akim','abiy']],['TYT',['tytmat','tyttr','tytfiz','tytkim','tytbiy','tytsos']],['Geometri',['tytgeo','aytgeo']],['Diğer',['deneme','analiz']]];
+const GROUPS=[['AYT',['amat','aorj','afiz','afiz2','akim','akim2','abiy','abiy2']],['TYT',['tytmat','tyttr','tytfiz','tytkim','tytbiy','tytsos']],['Geometri',['tytgeo','aytgeo']],['Diğer',['deneme','analiz']]];
 const ptests=()=>BK('paragraf').sec.flatMap(s=>s.q.map((q,i)=>({id:s.id+'t'+(i+1),s,n:i+1,q})));
 const pdone=()=>new Set((prog.paragraf||{}).t||[]);
 function paraPlanned(){const m=new Map();Object.entries(plans).forEach(([dk,p])=>(p.items||[]).forEach(x=>{if(x.k==='paragraf'&&!x.done&&x.ptests)x.ptests.forEach(t=>{if(!m.has(t))m.set(t,dk)})}));return m}
@@ -245,7 +243,7 @@ const nextTopic=b=>b.top.find(t=>!tdone(b.k,t.id)&&tsolved(b.k,t.id)<ttot(t))||b
 const topicInfo=(b,t)=>`<div style="display:grid;gap:6px"><small class="mut">${esc(b.src)} · ${esc(t.b)}</small><div class="tl"><span>Kazanım ${t.kaz}</span><span>ÖSYM tarzı ${t.osym}</span><span>Orijinal ${t.orj}</span><span>Toplam ${ttot(t)} soru</span></div><small class="mut">Çözülen ${tsolved(b.k,t.id)} / ${ttot(t)}${tdone(b.k,t.id)?' · bitti ✓':''}</small></div>`;
 function bookStats(b){if(b.type==='tests'){const all=ptests(),d=pdone();return {done:all.filter(t=>d.has(t.id)).length,total:all.length,qd:all.filter(t=>d.has(t.id)).reduce((a,t)=>a+t.q,0),qt:all.reduce((a,t)=>a+t.q,0)}}
   const qt=b.top.reduce((a,t)=>a+ttot(t),0),qd=b.top.reduce((a,t)=>a+(tdone(b.k,t.id)?ttot(t):Math.min(ttot(t),tsolved(b.k,t.id))),0);return {done:b.top.filter(t=>tdone(b.k,t.id)).length,total:b.top.length,qd,qt}}
-const COL={amat:'#c4605a',aorj:'#cf7b5e',afiz:'#5b7fc4',akim:'#9270c0',abiy:'#5c9e72',aytgeo:'#b5707f',tytmat:'#b9814f',problem:'#d48c4c',tytgeo:'#4e9e9e',tyttr:'#a89a6e',paragraf:'#c9a64a',tytfiz:'#7e9ccc',tytkim:'#a98bcb',tytbiy:'#82b48f',tytsos:'#8c90a3',deneme:'#9aa7d6',analiz:'#7f9ab0'};
+const COL={amat:'#c4605a',aorj:'#cf7b5e',afiz:'#5b7fc4',akim:'#9270c0',abiy:'#5c9e72',afiz2:'#7f98cf',akim2:'#a68bcb',abiy2:'#7cb08c',aytgeo:'#b5707f',tytmat:'#b9814f',problem:'#d48c4c',tytgeo:'#4e9e9e',tyttr:'#a89a6e',paragraf:'#c9a64a',tytfiz:'#7e9ccc',tytkim:'#a98bcb',tytbiy:'#82b48f',tytsos:'#8c90a3',deneme:'#9aa7d6',analiz:'#7f9ab0'};
 const cv=k=>'--c:'+(COL[k]||'#9aa7d6');
 const NAMES={};CAMPS.forEach(c=>NAMES[c.k]=c.n);BOOKS.forEach(b=>NAMES[b.k]=b.n);FREE.forEach(f=>NAMES[f[0]]=f[1]);
 const YKS=new Date(2027,5,19);
@@ -348,7 +346,7 @@ function viewHome(){
   const bcard=b=>{const st=bookStats(b),pc=Math.round(st.qd/st.qt*100);return card(b.k,b.n,b.src,`<div class="bar"><i style="width:${pc}%"></i></div><small>${b.type==='tests'?st.done+'/'+st.total+' test':st.done+'/'+st.total+' konu'} · ${st.qd}/${st.qt} soru · %${pc}</small>`)};
   const fc=k=>{const f=FREE.find(x=>x[0]===k);return f?card(f[0],f[1],f[2]||'Serbest çalışma',''):''};
   const any=k=>CAMPS.find(c=>c.k===k)?camps.split('</button>').find(x=>x.includes('data-course="'+k+'"'))+'</button>':BK(k)?bcard(BK(k)):fc(k);
-  return `<h2>Hangi dersi çalışacaksın?</h2><div class="grid">${bcard(BK('paragraf'))}${bcard(BK('problem'))}</div>${GROUPS.map(([g,ks])=>`<p class="sec">${g}</p><div class="grid">${ks.map(any).join('')}</div>`).join('')}`;
+  return `<h2>Hangi dersi çalışacaksın?</h2><div class="grid">${bcard(BK('paragraf'))}${any('problem')}</div>${GROUPS.map(([g,ks])=>`<p class="sec">${g}</p><div class="grid">${ks.map(any).join('')}</div>`).join('')}`;
 }
 
 function viewCourse(k){
@@ -454,10 +452,10 @@ const itemInfo=(c,it)=>`<div style="display:grid;gap:6px"><small class="mut">${i
 const remSecs=(c,it)=>{const st=itemState(c,it);return Math.round(it.s*Math.max(0,(it.v.length-st.v.length)/it.v.length))};
 const testStr=it=>it.tl&&it.tl.length?it.tl.map(t=>t[0]).join(', ')+' ('+it.q+' soru)':it.te;
 /* soru bankası + video video konu seçimi */
-const TTYPE=n=>/Öğreniyorum/i.test(n)?'ogr':/Gelişiyorum/i.test(n)?'gel':/1 Soru 1 Yorum/i.test(n)?'sy':/^Kazanım/i.test(n)?'kaz':/^ÖSYM Tarzı Orijinal/i.test(n)?'orj':/^ÖSYM Tarzı/i.test(n)?'ost':/Çıkmış/i.test(n)?'cik':/^ÖSYM/i.test(n)?'osym':/^Deneme/i.test(n)?'den':/^Temel Tan/i.test(n)?'tt':/^Bölüm Bitirme/i.test(n)?'bbt':/^Efi/i.test(n)?'efi':'test';
+const TTYPE=n=>/Öğreniyorum/i.test(n)?'ogr':/Gelişiyorum/i.test(n)?'gel':/1 Soru 1 Yorum/i.test(n)?'sy':/^Kazanım/i.test(n)?'kaz':/^ÖSYM Tarzı Orijinal/i.test(n)?'orj':/^ÖSYM Tarzı/i.test(n)?'ost':/Çıkmış/i.test(n)?'cik':/^ÖSYM/i.test(n)?'osym':/^Deneme/i.test(n)?'den':/^Temel Tan/i.test(n)?'tt':/^Bölüm Bitirme/i.test(n)?'bbt':/^Efi/i.test(n)?'efi':/^Analiz/i.test(n)?'ana':/^Sentez/i.test(n)?'sen':/^Çekirdek/i.test(n)?'cek':/^Atom Testi/i.test(n)?'atm':/^Modern Test/i.test(n)?'mdn':/^Konu Tarama/i.test(n)?'kt':'test';
 const VTYPE=t=>/Bölüm Bitirme/i.test(t)?'bbt':/Efişinado/i.test(t)?'efi':/Deneme/i.test(t)?'den':/YouG[İI]S/i.test(t)?'coz':/Fasikül|checkpoint|tekrar/i.test(t)?'tek':/çözüm|soru|örnek/i.test(t)?'coz':'konu';
-const TTN={ogr:'Öğreniyorum',gel:'Gelişiyorum',sy:'1 Soru 1 Yorum',kaz:'Kazanımlarla Öğreten',ost:'ÖSYM Tarzı',orj:'ÖSYM Tarzı Orijinal',cik:'ÖSYM\'de Çıkmış',test:'Test',tt:'Temel Tanım',bbt:'Bölüm Bitirme',efi:'Efişinado',osym:'ÖSYM',den:'Deneme',konu:'Konu anlatımı',coz:'Soru çözümü',tek:'Tekrar / özet'};
-const tShort=n=>n.replace(/^ÖSYM'de Çıkmış Sorular/i,'Çıkmış').replace(/^(Kazanım Testi|ÖSYM Tarzı Orijinal Test|ÖSYM Tarzı Test)\s*/i,'T').replace(/^Temel Tanım Testi\s*/i,'TT ').replace(/^Bölüm Bitirme Testi\s*/i,'BBT ').replace(/^Efişinado Testi\s*/i,'EFİ ').replace(/^ÖSYM Test\s*/i,'ÖSYM ').replace(/^Deneme\s*/i,'D ').replace(/^(Öğreniyorum|Gelişiyorum|1 Soru 1 Yorum) Test M\s*/i,'M').replace(/^(Öğreniyorum|Gelişiyorum|1 Soru 1 Yorum) Test\s*/i,'T').replace(/^(Öğreniyorum|Gelişiyorum|1 Soru 1 Yorum) \(bölüm\)/i,'Bölüm').replace(/^Test\s*/i,'T');
+const TTN={ogr:'Öğreniyorum',gel:'Gelişiyorum',sy:'1 Soru 1 Yorum',kaz:'Kazanımlarla Öğreten',ost:'ÖSYM Tarzı',orj:'ÖSYM Tarzı Orijinal',cik:'ÖSYM\'de Çıkmış',test:'Test',tt:'Temel Tanım',bbt:'Bölüm Bitirme',efi:'Efişinado',osym:'ÖSYM',den:'Deneme',konu:'Konu anlatımı',coz:'Soru çözümü',tek:'Tekrar / özet',ana:'Analiz',sen:'Sentez',cek:'Çekirdek',atm:'Atom',mdn:'Modern',kt:'Konu Tarama'};
+const tShort=n=>n.replace(/^ÖSYM'de Çıkmış Sorular/i,'Çıkmış').replace(/^(Kazanım Testi|ÖSYM Tarzı Orijinal Test|ÖSYM Tarzı Test)\s*/i,'T').replace(/^Temel Tanım Testi\s*/i,'TT ').replace(/^Bölüm Bitirme Testi\s*/i,'BBT ').replace(/^Efişinado Testi\s*/i,'EFİ ').replace(/^ÖSYM Test\s*/i,'ÖSYM ').replace(/^Deneme\s*/i,'D ').replace(/^(Öğreniyorum|Gelişiyorum|1 Soru 1 Yorum) Test M\s*/i,'M').replace(/^(Öğreniyorum|Gelişiyorum|1 Soru 1 Yorum) Test\s*/i,'T').replace(/^(Öğreniyorum|Gelişiyorum|1 Soru 1 Yorum) \(bölüm\)/i,'Bölüm').replace(/^(Analiz Testi|Sentez Testi|Çekirdek Testi|Atom Testi|Modern Test)\s*/i,'T').replace(/^Konu Tarama Testi\s*/i,'KT ').replace(/^Test\s*/i,'T');
 const vDur=(it,j)=>it.v[j].d||it.s/it.v.length;
 const stOf=(c,it)=>((prog[c.k]||{}).d||{})[it.id]||{};
 const vDone=(c,it,j)=>(stOf(c,it).v||[]).includes(j);
@@ -469,7 +467,7 @@ function campPlanned(c){const vids=new Map(),tests=new Map();Object.entries(plan
   if(x.tsel)x.tsel.forEach(t=>add(tests,t));else if(x.item&&x.part!=='konu'){const it=c.items.find(y=>y.id===x.item);(it&&it.tl||[]).forEach((_,i)=>add(tests,x.item+':'+i))}}));return {vids,tests}}
 let csel=null;
 function cselInit(c){const pl=campPlanned(c);const def=c.items.find(it=>it.v.some((_,j)=>!vDone(c,it,j)&&!pl.vids.has(it.id+':'+j)));
-  csel={k:c.k,vids:new Set(),tests:new Set(),dur:null,soru:null,dps:c.k==='amat'||c.k==='aorj'?2:1.5}}
+  csel={k:c.k,vids:new Set(),tests:new Set(),dur:null,soru:null,dps:['amat','aorj','problem','tytmat'].includes(c.k)?2:1.5}}
 function dayVids(c,it,on){const pl=campPlanned(c);it.v.forEach((_,j)=>{const id=it.id+':'+j;if(on){if(!vDone(c,it,j)&&!pl.vids.has(id))csel.vids.add(id)}else csel.vids.delete(id)})}
 function autoTests(c,it,on){const pl=campPlanned(c);(it.tl||[]).forEach((_,i)=>{const id=it.id+':'+i;if(on){if(!tDone(c,it,i)&&!pl.tests.has(id))csel.tests.add(id)}else csel.tests.delete(id)})}
 const ordItems=(c,ids)=>c.items.filter(it=>ids.has(it.id));
@@ -504,7 +502,7 @@ function campSheet(c){if(!csel||csel.k!==c.k)cselInit(c);const hasV=c.items.some
 function addCampCards(c){const n=cselNums(c);const {d,items}=curPlan();const now=Date.now();
   if(n.vsel.length)items.push({id:'p'+now,k:c.k,part:'konu',items:n.its.map(it=>it.id),vsel:n.vsel,label:rangeLabel(c,n.its)+' · konu anlatımı',sub:[...new Set(n.its.map(it=>it.u))].join(', ')+' · '+n.vsel.length+' video',vs:n.vs,dur:csel.dur!=null?csel.dur:null,soru:0,dps:csel.dps,extra:0,done:false});
   if(n.tsel.length){const tits=ordItems(c,new Set(n.tsel.map(x=>x.split(':')[0])));
-    items.push({id:'p'+(now+1),k:c.k,part:'test',tsel:n.tsel,label:(c.items.some(it=>it.v.length)?rangeLabel(c,tits):[...new Set(tits.map(it=>it.u))].join(', '))+' · '+(c.k==='amat'||c.k==='aorj'?'soru bankası':'testler'),sub:(c.k==='aorj'?n.tsel.map(x=>{const [iid,i]=x.split(':');const it=c.items.find(y=>y.id===iid);return it.l+' '+tShort(it.tl[+i][0])}).join(', ')+' · ':'')+n.tsel.length+' test · '+n.q+' soru · '+c.tb,vs:0,soru:n.soru,dps:csel.dps,extra:0,done:false})}
+    items.push({id:'p'+(now+1),k:c.k,part:'test',tsel:n.tsel,label:(c.items.some(it=>it.v.length)?rangeLabel(c,tits):[...new Set(tits.map(it=>it.u))].join(', '))+' · '+(c.k==='amat'||!c.items.some(it=>it.v.length)?'soru bankası':'testler'),sub:(!c.items.some(it=>it.v.length)?n.tsel.map(x=>{const [iid,i]=x.split(':');const it=c.items.find(y=>y.id===iid);return it.l+' '+tShort(it.tl[+i][0])}).join(', ')+' · ':'')+n.tsel.length+' test · '+n.q+' soru · '+c.tb,vs:0,soru:n.soru,dps:csel.dps,extra:0,done:false})}
   csel=null;addK=null;addOpen=false;addDay=null;return store.setPlan(d,{items})}
 function cardTimer(c,it){let ids=it.items||(it.item?[it.item]:[]);let tsel=it.tsel||null;
   if(!it.items&&!it.tsel&&it.item){const ci=c.items.find(x=>x.id===it.item);if(it.part!=='konu')tsel=(ci&&ci.tl||[]).map((_,i)=>ci.id+':'+i);if(it.part==='test')ids=[]}
