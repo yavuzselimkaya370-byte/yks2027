@@ -98,7 +98,7 @@ button.tk{color:var(--ink)}
 .tday{display:grid;grid-template-columns:96px 1fr;gap:8px;align-items:center;border-top:1px solid var(--line)}
 .tday .dsel{min-height:40px;padding:0 8px;font-size:14px}
 .tk[class*=ty-]{border-top:4px solid var(--tc)}
-.ty-test{--tc:var(--c)}.ty-kaz{--tc:#e0b43c}.ty-ost{--tc:#2fa8de}.ty-orj{--tc:#d85c9c}.ty-cik{--tc:#e8843a}.ty-ogr{--tc:#5fb3a8}.ty-gel{--tc:#7f8fd6}.ty-sy{--tc:#d08a5a}.tgrid:has(.tsub){grid-template-columns:repeat(auto-fill,minmax(132px,1fr))}.tsub{display:block;font-size:10px;font-weight:500;opacity:.8;line-height:1.15;margin-top:2px;text-align:center}.ty-tt{--tc:#6f8fb3}.ty-bbt{--tc:#d48c4c}.ty-efi{--tc:#c27a9a}.ty-osym{--tc:#c9a64a}.ty-den{--tc:#4e9e9e}.ctabs{display:flex;gap:8px;margin:4px 0 10px}.ctabs button{flex:1;padding:10px;border-radius:12px;border:1px solid var(--line,#333);background:transparent;color:inherit;font-weight:600}.ctabs button.on{background:#f2f2f2;color:#111}.ty-ana{--tc:#5fae7c}.ty-sen{--tc:#e0b43c}.ty-cek{--tc:#2fa8de}.ty-atm{--tc:#e8843a}.ty-mdn{--tc:#d85c9c}.ty-kt{--tc:#e0b43c}
+.ty-test{--tc:var(--c)}.ty-kaz{--tc:#e0b43c}.ty-ost{--tc:#2fa8de}.ty-orj{--tc:#d85c9c}.ty-cik{--tc:#e8843a}.ty-ogr{--tc:#5fb3a8}.ty-gel{--tc:#7f8fd6}.ty-sy{--tc:#d08a5a}.tgrid:has(.tsub){grid-template-columns:repeat(auto-fill,minmax(132px,1fr))}.tsub{display:block;font-size:10px;font-weight:500;opacity:.8;line-height:1.15;margin-top:2px;text-align:center}.ty-tt{--tc:#6f8fb3}.ty-bbt{--tc:#d48c4c}.ty-efi{--tc:#c27a9a}.ty-osym{--tc:#c9a64a}.ty-den{--tc:#4e9e9e}.dzl{display:grid;gap:12px}[data-dd]{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}.dd-src{opacity:.3}.dd-ghost{position:fixed;z-index:999;pointer-events:none;opacity:.92;transform:rotate(1.5deg) scale(1.02);box-shadow:0 12px 30px rgba(0,0,0,.5);margin:0}.dd-mark{height:4px;border-radius:3px;background:#f2f2f2;margin:2px 0}.dd-press{outline:2px solid #f2f2f2;outline-offset:2px}.wd.dd-over{border-color:#888}.ctabs{display:flex;gap:8px;margin:4px 0 10px}.ctabs button{flex:1;padding:10px;border-radius:12px;border:1px solid var(--line,#333);background:transparent;color:inherit;font-weight:600}.ctabs button.on{background:#f2f2f2;color:#111}.ty-ana{--tc:#5fae7c}.ty-sen{--tc:#e0b43c}.ty-cek{--tc:#2fa8de}.ty-atm{--tc:#e8843a}.ty-mdn{--tc:#d85c9c}.ty-kt{--tc:#e0b43c}
 .tk.on[class*=ty-]{background:var(--tc);border-color:var(--tc)}
 .tlegend{display:flex;flex-wrap:wrap;gap:6px}.tlegend .tk{min-height:30px;padding:2px 10px;font-size:13px;cursor:default}
 @media(max-width:600px){.tday{grid-template-columns:1fr}}
@@ -272,7 +272,7 @@ function flameSvg(n,id,dim){
   const t=dim?0:n>=30?5:n>=14?4:n>=7?3:n>=3?2:n>=1?1:0;
   const P=[['#5a5a60','#3a3a3e','#6a6a70'],['#ffb347','#e8642c','#ffd27a'],['#ffc94a','#f0602a','#fff0a8'],['#ffd54a','#e8401e','#fff6c8'],['#ffe36b','#d62d1a','#ffffff'],['#bfe6ff','#3a7bff','#ffffff']][t];
   return `<svg viewBox="0 0 24 28" aria-hidden="true"><defs><linearGradient id="${id}" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="${P[1]}"/><stop offset="1" stop-color="${P[0]}"/></linearGradient></defs><path fill="url(#${id})" d="M12 1.5c1.6 3.8 6.6 6.6 6.6 13.2a6.6 6.6 0 0 1-13.2 0c0-2.9 1.3-4.8 2.7-6.3.3 2 1.4 3.4 2.9 3.6C10.2 8.2 10.8 4.6 12 1.5z"/>${t?`<path fill="${P[2]}" opacity=".9" d="M12 14.5c1.3 1.6 2.7 2.6 2.7 4.6a2.7 2.7 0 0 1-5.4 0c0-1.3.8-2.3 1.5-3.1.2.8.6 1.2 1.1 1.3-.2-1-.1-1.9.1-2.8z"/>`:''}</svg>`}
-let ctab=null,csbOpen=null,lastOk=null,popOpen=false,bSig='',fSig='',chartN=14,chartSel=null;
+let drag=null,ctab=null,csbOpen=null,lastOk=null,popOpen=false,bSig='',fSig='',chartN=14,chartSel=null;
 function badges(){
   const today=dayKey(Date.now()),p=dayPct(today),si=streakInfo();
   const sig=p+'|'+Math.round(actMin(today));const fs=si.n+'|'+si.todayOk+'|'+popOpen+'|'+JSON.stringify(plans).length+'|'+sessions.length;
@@ -323,7 +323,7 @@ function header(){
   if(ready)badges();
 }
 
-function render(){
+function render(){if(drag&&drag.on){drag.pend=true;return}
   header();
   if(!ready)return;
   const m=$('main');
@@ -551,12 +551,12 @@ function viewToday(){
   const tot=items.reduce((a,i)=>a+pm(i),0),act=secsBy(s=>s.day===d)/60;
   const list=items.map(i=>{const vm=Math.round((i.vs||0)/60);
     const run=timer&&timer.plan&&timer.plan.id===i.id;
-    return `<div class="pl ${i.done?'done':''} ${run?'run':''}" style="${cv(i.k)}" data-pid="${esc(i.id)}"><div class="top"><div><h3>${esc(NAMES[i.k])}${i.label?' · '+esc(i.label):''}</h3>${i.sub?`<small class="mut">${esc(i.sub)}</small>`:''}</div><span class="min">${fmtMin(pm(i))}</span></div>
+    return `<div class="pl ${i.done?'done':''} ${run?'run':''}" style="${cv(i.k)}" data-pid="${esc(i.id)}" data-dd="${d}|${esc(i.id)}"><div class="top"><div><h3>${esc(NAMES[i.k])}${i.label?' · '+esc(i.label):''}</h3>${i.sub?`<small class="mut">${esc(i.sub)}</small>`:''}</div><span class="min">${fmtMin(pm(i))}</span></div>
     <div class="calc">${i.part==='konu'?`<span>Video ${vm} dk ·</span><label>Süre <input type="number" min="0" inputmode="numeric" data-pf="dur" value="${i.dur!=null?i.dur:vm}"> dk</label>`:''}${i.part==='konu'?'':`${vm?`<span>Video ${vm} dk +</span>`:''}<label>Ek <input type="number" min="0" inputmode="numeric" data-pf="extra" value="${+i.extra||0}"> dk +</label>`}${i.part==='konu'?'':`<label><input type="number" min="0" inputmode="numeric" data-pf="soru" value="${+i.soru||0}"> soru ×</label><label><input type="number" min="0" step="0.5" inputmode="decimal" data-pf="dps" value="${+i.dps||0}"> dk</label>`}</div>
     <div class="row">${i.done?`<span class="mut">✓ Bitti${i.act?' · '+fmtMin(i.act/60)+' çalıştın':''}</span><button class="ghost" data-pa="undo">Geri al</button>`:(run?'<span class="tag">⏱ çalışılıyor</span>':`<button class="pri" data-pa="start" ${timer?'disabled title="Önce şu anki çalışmayı bitir"':''}>▶ Başla</button><button class="ghost" data-pa="done">✓ Bitti</button>`)}<button class="ghost" data-pa="up" aria-label="Yukarı taşı">↑</button><button class="ghost" data-pa="del">Sil</button></div></div>`}).join('');
   return `${timer?timerPanel():''}<div class="dayhead"><div><h2 style="margin:0">${isToday?'Bugün':esc(dayLabel(d))}</h2>${isToday?`<small class="mut">${esc(dayLabel(d))}</small>`:''}</div><div class="row"><button class="ghost" data-act="dprev" aria-label="Önceki gün">‹</button>${isToday?'':'<button class="ghost" data-act="dtoday">Bugün</button>'}<button class="ghost" data-act="dnext" aria-label="Sonraki gün">›</button></div></div>
   <div class="tot"><div class="row" style="justify-content:space-between;align-items:flex-end"><span><span class="big">${fmtMin(actMin(d))}</span><br><small class="mut">kronometreyle çalışılan · plana göre %${dayPct(d)||0}</small></span></div><div class="bar"><i style="width:${Math.min(100,dayPct(d)||0)}%"></i></div><small class="mut">Planlanan ${fmtMin(tot)} · ${items.length} iş · ${items.filter(i=>i.done).length} bitti</small></div>
-  ${list||'<div class="empty">Bu gün için plan yok. Sağ alttaki + ile ders ekle.</div>'}
+  ${list?`<small class="mut">Sırayı değiştirmek için bir kartın başlığını basılı tutup sürükle.</small><div class="dzl" data-dz="${d}">${list}</div>`:'<div class="empty">Bu gün için plan yok. Sağ alttaki + ile ders ekle.</div>'}
   <button class="fab" data-act="addOpen" aria-label="Ders ekle">+</button>${sheetHTML()}`;
 }
 
@@ -565,10 +565,10 @@ function viewWeek(){
   const today=dayKey(Date.now());let wp=0,wa=0;
   const cols=[...Array(7)].map((_,i)=>{const d=new Date(ws);d.setDate(d.getDate()+i);const k=dayKey(d);const items=(plans[k]||{}).items||[];
     const p=items.reduce((a,x)=>a+pm(x),0),a=secsBy(s=>s.day===k)/60;wp+=p;wa+=a;
-    const evs=items.map(x=>`<button class="ev ${x.done?'done':''}" style="${cv(x.k)};min-height:${Math.round(Math.max(58,Math.min(260,pm(x)*1.3)))}px" data-day="${k}"><b>${esc(NAMES[x.k])}</b>${x.label?esc(x.label)+'<br>':''}${fmtMin(pm(x))}${x.done?' ✓':''}</button>`).join('');
-    return `<div class="wd ${k===today?'today':''}"><button class="dh" data-day="${k}"><span>${esc(d.toLocaleDateString('tr-TR',{weekday:'long'}))}</span><b>${d.getDate()}</b></button>${evs||'<small class="mut">Plan yok</small>'}<button class="wadd" data-wadd="${k}" aria-label="${esc(d.toLocaleDateString('tr-TR',{weekday:'long'}))} gününe ders ekle">+ Ekle</button><div class="foot">Plan ${fmtMin(p)}<br>Çalışılan ${fmtMin(a)}</div></div>`}).join('');
+    const evs=items.map(x=>`<button class="ev ${x.done?'done':''}" data-dd="${k}|${esc(x.id)}" style="${cv(x.k)};min-height:${Math.round(Math.max(58,Math.min(260,pm(x)*1.3)))}px" data-day="${k}"><b>${esc(NAMES[x.k])}</b>${x.label?esc(x.label)+'<br>':''}${fmtMin(pm(x))}${x.done?' ✓':''}</button>`).join('');
+    return `<div class="wd ${k===today?'today':''}" data-dz="${k}"><button class="dh" data-day="${k}"><span>${esc(d.toLocaleDateString('tr-TR',{weekday:'long'}))}</span><b>${d.getDate()}</b></button>${evs||'<small class="mut">Plan yok</small>'}<button class="wadd" data-wadd="${k}" aria-label="${esc(d.toLocaleDateString('tr-TR',{weekday:'long'}))} gününe ders ekle">+ Ekle</button><div class="foot">Plan ${fmtMin(p)}<br>Çalışılan ${fmtMin(a)}</div></div>`}).join('');
   const we=new Date(ws);we.setDate(we.getDate()+6);const rng=ws.toLocaleDateString('tr-TR',{day:'numeric',month:'long'})+' – '+we.toLocaleDateString('tr-TR',{day:'numeric',month:'long'});
-  return `<div class="dayhead"><div><h2 style="margin:0">${wOff===0?'Bu hafta':esc(rng)}</h2><small class="mut">${wOff===0?esc(rng)+' · ':''}Plan ${fmtMin(wp)} · çalışılan ${fmtMin(wa)}</small></div><div class="row"><button class="ghost" data-act="wprev" aria-label="Önceki hafta">‹</button>${wOff?'<button class="ghost" data-act="wnow">Bu hafta</button>':''}<button class="ghost" data-act="wnext" aria-label="Sonraki hafta">›</button></div></div><div class="scroll"><div class="week">${cols}</div></div><p class="mut">Bir günün altındaki <b>+ Ekle</b> ile o güne ders ekle. Bir derse ya da güne dokunursan o günün planı açılır.</p>${sheetHTML()}`;
+  return `<div class="dayhead"><div><h2 style="margin:0">${wOff===0?'Bu hafta':esc(rng)}</h2><small class="mut">${wOff===0?esc(rng)+' · ':''}Plan ${fmtMin(wp)} · çalışılan ${fmtMin(wa)}</small></div><div class="row"><button class="ghost" data-act="wprev" aria-label="Önceki hafta">‹</button>${wOff?'<button class="ghost" data-act="wnow">Bu hafta</button>':''}<button class="ghost" data-act="wnext" aria-label="Sonraki hafta">›</button></div></div><div class="scroll"><div class="week">${cols}</div></div><p class="mut">Bir dersi <b>basılı tutup sürükleyerek</b> aynı günde yukarı-aşağı ya da başka bir güne taşıyabilirsin. Bir günün altındaki <b>+ Ekle</b> ile o güne ders ekle. Bir derse ya da güne dokunursan o günün planı açılır.</p>${sheetHTML()}`;
 }
 
 function planAct(a,id,b){const {d,items}=curPlan();const i=items.findIndex(x=>x.id===id);if(i<0)return;const it=items[i];
@@ -680,8 +680,42 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&addOpen){addOpen=fa
 setInterval(()=>{if(timer&&!timer.pausedAt){const c=$('clock');if(c)c.textContent=fmtClock(elapsed(timer));header()}},1000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)render()});
 
+
+/* drag & drop: plan items within a day and across days */
+(function(){
+  let sup=false;
+  const zoneAt=(x,y)=>{const e=document.elementFromPoint(x,y);return e&&e.closest('[data-dz]')};
+  function slot(z,y){const els=[...z.querySelectorAll(':scope > [data-dd]')].filter(e=>e!==drag.el);let i=els.findIndex(e=>{const r=e.getBoundingClientRect();return y<r.top+r.height/2});if(i<0)i=els.length;return {els,i}}
+  function start(){const r=drag.el.getBoundingClientRect();drag.on=true;drag.dx=drag.x0-r.left;drag.dy=drag.y0-r.top;
+    const g=drag.el.cloneNode(true);g.classList.add('dd-ghost');g.style.width=r.width+'px';g.style.left=r.left+'px';g.style.top=r.top+'px';document.body.appendChild(g);drag.g=g;
+    drag.el.classList.remove('dd-press');drag.el.classList.add('dd-src');drag.mark=document.createElement('div');drag.mark.className='dd-mark';if(navigator.vibrate)navigator.vibrate(15)}
+  function move(x,y){drag.g.style.left=(x-drag.dx)+'px';drag.g.style.top=(y-drag.dy)+'px';
+    document.querySelectorAll('.dd-over').forEach(e=>e.classList.remove('dd-over'));
+    const z=zoneAt(x,y);drag.z=z;if(!z){drag.mark.remove();return}z.classList.add('dd-over');
+    const {els,i}=slot(z,y);drag.i=i;const ref=els[i]||z.querySelector(':scope > .wadd, :scope > .foot');ref?z.insertBefore(drag.mark,ref):z.appendChild(drag.mark);
+    if(y<60)scrollBy(0,-12);else if(y>innerHeight-60)scrollBy(0,12)}
+  function end(){const d=drag;drag=null;clearTimeout(d.t);d.el.classList.remove('dd-press','dd-src');if(d.g)d.g.remove();if(d.mark)d.mark.remove();
+    document.querySelectorAll('.dd-over').forEach(e=>e.classList.remove('dd-over'));
+    if(d.on){sup=true;setTimeout(()=>sup=false,50);
+      if(d.z){const to=d.z.dataset.dz,[from,id]=d.dd.split('|');const fi=((plans[from]||{}).items||[]).slice();const k=fi.findIndex(x=>x.id===id);
+        if(k>=0){const [it]=fi.splice(k,1);const ti=from===to?fi:((plans[to]||{}).items||[]).slice();ti.splice(Math.min(d.i,ti.length),0,it);
+          if(from===to)store.setPlan(to,{items:ti});else{store.setPlan(from,{items:fi});store.setPlan(to,{items:ti})}return}}
+      render()}else if(d.pend)render()}
+  document.addEventListener('pointerdown',e=>{if(drag||e.button>0)return;const el=e.target.closest('[data-dd]');if(!el)return;
+    const t=e.target.closest('input,select,textarea,label,button,a');if(t&&t!==el)return;
+    drag={el,dd:el.dataset.dd,x0:e.clientX,y0:e.clientY,on:false,touch:e.pointerType!=='mouse',id:e.pointerId};
+    if(drag.touch)drag.t=setTimeout(()=>{if(drag&&!drag.on){drag.armed=true;drag.el.classList.add('dd-press');start();move(drag.x0,drag.y0)}},280)});
+  document.addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)return;const dist=Math.hypot(e.clientX-drag.x0,e.clientY-drag.y0);
+    if(!drag.on){if(drag.touch){if(dist>8){clearTimeout(drag.t);drag=null}return}if(dist>6){start()}else return}
+    move(e.clientX,e.clientY)});
+  document.addEventListener('touchmove',e=>{if(drag&&drag.on)e.preventDefault()},{passive:false});
+  document.addEventListener('contextmenu',e=>{if(drag)e.preventDefault()});
+  document.addEventListener('pointerup',e=>{if(drag&&e.pointerId===drag.id)end()});
+  document.addEventListener('pointercancel',e=>{if(drag&&e.pointerId===drag.id){if(drag.on){end()}else{clearTimeout(drag.t);drag=null}}});
+  document.addEventListener('click',e=>{if(sup){e.stopPropagation();e.preventDefault();sup=false}},true);
+})();
 /* boot */
-const BUILD='1797798959';
+const BUILD='1797799622';
 function goVersion(v){const u=new URL(location.href);u.searchParams.set('v',v);try{if(sessionStorage.getItem('yks_tried')===v)return;sessionStorage.setItem('yks_tried',v)}catch(e){}location.replace(u.toString())}
 async function checkUpdate(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=String((await r.json()).build||'');if(!v||v===BUILD)return;
   if(!timer)return goVersion(v);
