@@ -736,7 +736,7 @@ function lockSync(){if(!LOCK.on||!LOCK.a)return;const ms=navigator.mediaSession;
     ms.playbackState=timer.pausedAt?'paused':'playing';
     if(ms.setPositionState)ms.setPositionState({duration:Math.max(12*3600,el+3600),position:Math.max(0,Math.min(el,12*3600)),playbackRate:timer.pausedAt?0:1})}catch(e){}}
 /* boot */
-const BUILD='1797881136';
+const BUILD='1797881343';
 function goVersion(v){const u=new URL(location.href);u.searchParams.set('v',v);try{if(sessionStorage.getItem('yks_tried')===v)return;sessionStorage.setItem('yks_tried',v)}catch(e){}location.replace(u.toString())}
 async function checkUpdate(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=String((await r.json()).build||'');if(!v||v===BUILD)return;
   if(!timer)return goVersion(v);
