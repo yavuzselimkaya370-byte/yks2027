@@ -197,7 +197,7 @@ main{padding-bottom:96px}
 .ctop{display:grid;gap:8px;margin-top:6px}.ctop div{display:grid;grid-template-columns:minmax(160px,1.2fr) 2fr;gap:4px 12px;align-items:center}.ctop small{grid-column:2;color:var(--mut)}.ctop .bar{height:10px;background:#2a2a2e;border-radius:6px;overflow:hidden}.ctop .bar i{display:block;height:100%;background:var(--c)}
 .ctw{overflow-x:auto}.ctab{width:100%;border-collapse:collapse;font-size:13px;min-width:820px}.ctab th{background:color-mix(in srgb,var(--c) 30%,#18181a);color:var(--ink);padding:7px 5px;font-weight:700;border:1px solid #2b2b30}.ctab td{border:1px solid #2b2b30;padding:5px 6px}.ctab .cu{font-weight:700;font-size:12px;color:var(--c);width:150px;vertical-align:middle;text-align:center;background:#161618}.ctab .ck{min-width:200px}.ctab .cn{text-align:center;font-weight:700;width:44px}.ctab .cn.z{background:transparent}.ctab .ct{text-align:center;font-weight:700}.ctab .cp{text-align:right;color:var(--mut);white-space:nowrap}.ctab tr.cs td{background:#202024;font-weight:700;text-align:center}.ctab tr.cs td.ck{text-align:right;color:var(--mut)}.ctab tfoot td{background:color-mix(in srgb,var(--c) 22%,#18181a);font-weight:800;text-align:center}.ctab tfoot td.ck{text-align:right}
 .ybd{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px}.ycol{background:#141416;border:1px solid var(--line);border-radius:14px;padding:8px;display:flex;flex-direction:column;gap:6px;min-height:140px}.ycol.none{border-style:dashed}.ych{display:grid;gap:1px;padding:2px 4px 6px;border-bottom:1px solid var(--line)}.ych b{font-size:15px}.ysum{color:var(--ink);opacity:.8;font-size:12px}
-.yc{display:grid;gap:1px;text-align:left;width:100%;background:color-mix(in srgb,var(--c) 15%,#1b1b1e);border:0;border-left:4px solid var(--c);color:var(--ink);border-radius:9px;padding:7px 9px;font:inherit;cursor:pointer}.yc b{font-size:14px}.yc small{color:var(--mut);font-size:12px}.yc .yk{font-size:11px;color:var(--c);font-weight:700}.yc .yw{font-size:11.5px;color:var(--c);font-weight:700}.yc .yw.no{color:#e8c868}.yc .yw:empty{display:none}.yc.dn b{text-decoration:line-through;opacity:.7}
+.yc{display:grid;gap:1px;text-align:left;width:100%;background:color-mix(in srgb,var(--c) 15%,#1b1b1e);border:0;border-left:4px solid var(--c);color:var(--ink);border-radius:9px;padding:7px 9px;font:inherit;cursor:pointer}.yc b{font-size:14px}.yc small{color:var(--mut);font-size:12px}.yc .yk{font-size:11px;color:var(--c);font-weight:700}.yc .yvd{font-size:12px;color:var(--ink);opacity:.85}.yc .yw{font-size:11.5px;color:var(--c);font-weight:700}.yc .yw.no{color:#e8c868}.yc .yw:empty{display:none}.yc.dn b{text-decoration:line-through;opacity:.7}
 .yadd{margin-top:auto;background:none;border:1px dashed #555;color:var(--mut);border-radius:9px;padding:8px;font:inherit;font-weight:600;cursor:pointer}
 .ytabs{display:flex;gap:5px;flex-wrap:wrap}.ytabs button{background:#1c1c20;border:1px solid color-mix(in srgb,var(--c) 40%,transparent);color:var(--ink);border-radius:9px;padding:5px 9px;font:inherit;font-size:13px;cursor:pointer}.ytabs button.on{background:var(--c);color:#111;font-weight:700}
 .ywsel{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:6px}.ywsel button{display:grid;text-align:left;background:#1c1c20;border:1px solid var(--line);color:var(--ink);border-radius:10px;padding:8px 10px;font:inherit;cursor:pointer}.ywsel button small{color:var(--mut);font-size:12px}.ywsel button.on{background:var(--c);color:#111;border-color:var(--c)}.ywsel button.on small{color:#222}
@@ -761,7 +761,7 @@ function yolUnits(k){
   c.items.forEach(it=>{if(it.u==='Tekrar')return;const nm=perItem?(k==='abiy'?it.u:it.l):it.u,key=k+'|'+nm;
     let u=idx[key];if(!u){u=idx[key]={key,n:nm,sub:'',t:0,q:0,v:0,days:0,items:[],lab:k==='abiy'?it.l:''};out.push(u)}
     u.items.push(it);u.t+=(it.tl||[]).length;u.q+=it.q||0;u.v+=it.s||0;if(/^Gün /.test(it.l))u.days++});
-  out.forEach(u=>{const st=u.items.map(it=>itemState(c,it));u.done=st.every(s=>s.done);u.part=!u.done&&st.some(s=>s.done||s.started||s.v.length||s.t);
+  out.forEach(u=>{const st=u.items.map(it=>itemState(c,it));u.vl=u.items.reduce((a,it,i)=>{const vs=it.v||[],w=st[i].v||[];if(!vs.length)return a;const hasD=vs.every(x=>x.d);return a+(hasD?vs.reduce((b,x,j)=>b+(w.includes(j)?0:x.d),0):(it.s||0)*(vs.length-vs.filter((_,j)=>w.includes(j)).length)/vs.length)},0);u.done=st.every(s=>s.done);u.part=!u.done&&st.some(s=>s.done||s.started||s.v.length||s.t);
     u.sub=u.days?u.days+' gün':u.lab||(u.items.length>1&&!u.t?u.items.length+' bölüm':'');delete u.items});
   return out}
 function yolWeeks(m){const y=+m.slice(0,4),mo=+m.slice(5)-1,first=new Date(y,mo,1,12),last=new Date(y,mo+1,0,12);
@@ -774,11 +774,12 @@ const yolWk=key=>{const w=yol.w[key];return !w?[]:Array.isArray(w)?w:[w]};
 let yolEdit=null;
 function yolAllUnits(){const U={};YOL_ROWS.forEach(r=>r.ks.forEach(k=>{U[k]=yolUnits(k).concat(yol.c.filter(x=>x.k===k).map(x=>{if(x.w&&!yol.w['c|'+x.id]){yol.w['c|'+x.id]=[x.w]}return {key:'c|'+x.id,n:x.t,sub:'tekrar',t:0,q:0,v:0,days:0,done:false,cust:1}}))}));
   yol.c.forEach(x=>{if(!yol.a['c|'+x.id])yol.a['c|'+x.id]=x.m});return U}
+const yolV=v=>{const m=Math.round(v/60);return !m?'':m<60?m+' dk':Math.floor(m/60)+' sa'+(m%60?' '+m%60+' dk':'')};
 function yolShare(us,wid){const o={t:0,q:0,v:0,days:0};us.forEach(u=>{const ws=yolWk(u.key),f=wid==null?1:1/Math.max(1,ws.length);['t','q','v','days'].forEach(x=>o[x]+=u[x]*f)});
-  return [o.days?Math.round(o.days*10)/10+' gün':'',o.t?Math.round(o.t)+' test':'',o.q?Math.round(o.q)+' soru':'',o.v?String(Math.round(o.v/360)/10).replace('.',',')+' sa video':''].filter(Boolean).join(' · ')}
+  return [o.days?Math.round(o.days*10)/10+' gün':'',o.t?Math.round(o.t)+' test':'',o.q?Math.round(o.q)+' soru':'',o.v?'🎬 '+yolV(o.v)+' video':''].filter(Boolean).join(' · ')}
 function yolChip(u,k,weeks,inWeek){const ws=yolWk(u.key),idx=ws.map(w=>weeks.findIndex(x=>x.id===w)+1).filter(Boolean).sort((a,b)=>a-b);
   const wl=idx.length?(idx.length>1?idx.join('-')+'. haftalar':idx[0]+'. hafta'):'hafta seç';
-  return `<button class="yc ${u.done?'dn':''}" data-yu="${esc(u.key)}" style="${cv(k)}"><span class="yk">${esc(NAMES[k].replace(/^(AYT|TYT) /,''))}</span><b>${u.done?'✓ ':''}${esc(u.n)}</b><small>${esc([u.sub,u.t?u.t+' test':'',u.q?u.q+' soru':''].filter(Boolean).join(' · '))}</small><span class="yw ${idx.length?'':'no'}">${inWeek&&idx.length<2?'':wl}</span></button>`}
+  return `<button class="yc ${u.done?'dn':''}" data-yu="${esc(u.key)}" style="${cv(k)}"><span class="yk">${esc(NAMES[k].replace(/^(AYT|TYT) /,''))}</span><b>${u.done?'✓ ':''}${esc(u.n)}</b><small>${esc([u.sub,u.t?u.t+' test':'',u.q?u.q+' soru':''].filter(Boolean).join(' · '))}</small>${u.v?`<span class="yvd">🎬 ${yolV(u.v)}${u.vl!=null&&u.vl<u.v?` · kalan ${yolV(u.vl)||'0 dk'}`:''}</span>`:''}<span class="yw ${idx.length?'':'no'}">${inWeek&&idx.length<2?'':wl}</span></button>`}
 function viewYol(){
   if(!yolM){const n=new Date(),m=n.getFullYear()+'-'+pad(n.getMonth()+1);yolM=YOL_MONTHS.includes(m)?m:YOL_MONTHS[1]}
   const weeks=yolWeeks(yolM),U=yolAllUnits(),inM=[];YOL_ROWS.forEach(r=>r.ks.forEach(k=>U[k].forEach(u=>{if(yol.a[u.key]===yolM)inM.push([k,u])})));
@@ -812,14 +813,14 @@ function yolPickSheet(U,weeks){const k=yolPick.k,w=yolPick.w,us=U[k]||[],wi=w?we
   const real=us.filter(u=>!u.cust);
   let body=real.length?`<div class="ypg">${real.map(u=>{const m=yol.a[u.key],inW=w&&m===yolM&&yolWk(u.key).includes(w),sel=w?inW:m===yolM;
       const note=m&&m!==yolM?'📅 '+YOL_AY[+m.slice(5)-1]:m===yolM&&w&&!inW?(yolWk(u.key).length?'başka hafta':'bu ay'):u.done?'bitti':u.part?'başlandı':'';
-      return `<button class="yp ${sel?'sel':''} ${u.done?'dn':''}" data-ytog="${esc(u.key)}" style="${cv(k)}"><b>${u.done?'✓ ':''}${esc(u.n)}</b><small>${esc([u.sub,u.t?u.t+' test':'',note].filter(Boolean).join(' · '))}</small></button>`}).join('')}</div>`:'';
+      return `<button class="yp ${sel?'sel':''} ${u.done?'dn':''}" data-ytog="${esc(u.key)}" style="${cv(k)}"><b>${u.done?'✓ ':''}${esc(u.n)}</b><small>${esc([u.sub,u.v?'🎬 '+yolV(u.v):'',u.t?u.t+' test':'',note].filter(Boolean).join(' · '))}</small></button>`}).join('')}</div>`:'';
   if(['tyttr','tytfiz','tytkim','tytbiy','tytmat','tytgeo'].includes(k))body+=`<div class="row" style="margin-top:8px"><input id="yT" placeholder="Listede yoksa kendin yaz: ör. Elektrik tekrar" style="flex:1"><button class="pri" data-yadd="${k}">Ekle</button></div>`;
   return `<div class="sheet" data-yclose="1"><div class="pan ysheet" style="${cv(k)}"><div class="row" style="justify-content:space-between"><h3 style="margin:0">${w?wi+'. hafta':yolMName(yolM)} · konu ekle</h3><button class="ghost" data-yclose="1">Tamam</button></div>${tabs}
   <p class="mut" style="margin:0">${w?`Dokun: ${wi}. haftaya ekle ya da çıkar. Başka aya ya da haftaya planlanmış konu buraya taşınır.`:'Dokun: bu aya ekle ya da çıkar.'}</p>${body}</div></div>`}
 function yolEditSheet(U,weeks){let k=null,u=null;for(const x in U){const f=U[x].find(y=>y.key===yolEdit);if(f){k=x;u=f;break}}if(!u){yolEdit=null;return ''}
   const ws=yolWk(u.key);
   return `<div class="sheet" data-yclose="1"><div class="pan ysheet" style="${cv(k)}"><div class="row" style="justify-content:space-between"><h3 style="margin:0;color:var(--c)">${esc(u.n)}</h3><button class="ghost" data-yclose="1">Tamam</button></div>
-  <small class="mut">${esc(NAMES[k])} · ${esc([u.sub,u.t?u.t+' test':'',u.q?u.q+' soru':''].filter(Boolean).join(' · '))}</small>
+  <small class="mut">${esc(NAMES[k])} · ${esc([u.sub,u.v?'🎬 '+yolV(u.v)+' video':'',u.vl!=null&&u.vl<u.v?'kalan '+(yolV(u.vl)||'0 dk'):'',u.t?u.t+' test':'',u.q?u.q+' soru':''].filter(Boolean).join(' · '))}</small>
   <b>Hangi hafta(lar)?</b><p class="mut" style="margin:-6px 0 0">Konu uzun sürecekse birden fazla hafta seç; yük haftalara eşit bölünür.</p>
   <div class="ywsel">${weeks.map((w,i)=>`<button class="${ws.includes(w.id)?'on':''}" data-yws="${w.id}"><b>${i+1}. hafta</b><small>${w.lab}</small></button>`).join('')}</div>
   <div class="row"><label class="mut" style="display:flex;gap:6px;align-items:center">Ay <select data-ymv="1">${YOL_MONTHS.map(m=>`<option value="${m}" ${yol.a[u.key]===m?'selected':''}>${yolMName(m)}</option>`).join('')}</select></label>
@@ -903,7 +904,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-cik]');if(
 
 try{localStorage.removeItem('lockscr')}catch(e){}
 /* boot */
-const BUILD='1798040460';
+const BUILD='1798055278';
 function goVersion(v){const u=new URL(location.href);u.searchParams.set('v',v);try{if(sessionStorage.getItem('yks_tried')===v)return;sessionStorage.setItem('yks_tried',v)}catch(e){}location.replace(u.toString())}
 async function checkUpdate(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=String((await r.json()).build||'');if(!v||v===BUILD)return;
   if(!timer)return goVersion(v);
