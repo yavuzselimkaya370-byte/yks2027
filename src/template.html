@@ -725,7 +725,6 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)render()})
 
 /* per-test D/Y entry on the finish form */
 let FV={};
-try{const y=LS.get('yol',null);if(y)yol={a:{},w:{},c:[],...y}}catch(e){}
 function finRow(kind,id,label,q){const d=FV['d'+id]??'',y=FV['y'+id]??'';const b=d===''&&y===''?'':Math.max(0,q-(+d||0)-(+y||0));
   return `<div class="trs"><label class="vid"><input type="checkbox" data-${kind}="${id}" checked><span>${label} <small class="mut">(${q} soru)</small></span></label><div class="dy"><label>D<input data-rd="${id}" data-q="${q}" type="number" inputmode="numeric" min="0" max="${q}" value="${d}"></label><label>Y<input data-ry="${id}" type="number" inputmode="numeric" min="0" max="${q}" value="${y}"></label><button class="ghost full" data-full="${id}" data-q="${q}">Full</button><small class="mut" data-rb="${id}">${b===''?'':b+' boş'}</small></div></div>`}
 function finNetTxt(){const d=+(FV.fDogru||0),y=+(FV.fYanlis||0),q=+(FV.fSoru||0);if(!d&&!y)return '';const net=d-y/4;return `Toplam ${d}D ${y}Y${q?' '+Math.max(0,q-d-y)+'B':''} · net ${String(Math.round(net*100)/100).replace('.',',')}`}
@@ -744,6 +743,7 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
 
 /* ===== Yol haritası: aylık geniş plan, günlük planı etkilemez ===== */
 let yol={a:{},w:{},c:[]},yolM=null,yolPick=null,yolTyt='tytfiz';
+try{const y=LS.get('yol',null);if(y)yol={a:{},w:{},c:[],...y}}catch(e){}
 const YOL_ROWS=[
   {g:'AYT',ks:['amat','afiz','akim','abiy','aytgeo']},
   {g:'Kitaplar',ks:['problem','paragraf']},
@@ -782,14 +782,14 @@ function yolChip(u,k,weeks,inWeek){const ws=yolWk(u.key),idx=ws.map(w=>weeks.fin
   return `<button class="yc ${u.done?'dn':''}" data-yu="${esc(u.key)}" style="${cv(k)}"><span class="yk">${esc(NAMES[k].replace(/^(AYT|TYT) /,''))}</span><b>${u.done?'✓ ':''}${esc(u.n)}</b><small>${esc([u.sub,u.t?u.t+' test':'',u.q?u.q+' soru':''].filter(Boolean).join(' · '))}</small>${u.v?`<span class="yvd">🎬 ${yolV(u.v)}${u.vl!=null&&u.vl<u.v?` · kalan ${yolV(u.vl)||'0 dk'}`:''}</span>`:''}<span class="yw ${idx.length?'':'no'}">${inWeek&&idx.length<2?'':wl}</span></button>`}
 function viewYol(){
   if(!yolM){const n=new Date(),m=n.getFullYear()+'-'+pad(n.getMonth()+1);yolM=YOL_MONTHS.includes(m)?m:YOL_MONTHS[1]}
-  const weeks=yolWeeks(yolM),U=yolAllUnits(),inM=[];YOL_ROWS.forEach(r=>r.ks.forEach(k=>U[k].forEach(u=>{if(yol.a[u.key]===yolM)inM.push([k,u])})));
+  const weeks=yolWeeks(yolM),U=yolAllUnits(),inM=[];YOL_ROWS.forEach(r=>r.ks.forEach(k=>U[k].forEach(u=>{const ws=yolWk(u.key);if(ws.length?ws.some(x=>weeks.some(w=>w.id===x)):yol.a[u.key]===yolM)inM.push([k,u])})));
   let h=`<section class="card"><h2>🗺️ Yol haritası</h2><p class="mut" style="margin:4px 0 0">Ay ay ve hafta hafta hangi konuları bitireceğini planla. Bu ekran günlük planına dokunmaz; sadece geniş plan.</p></section>`;
   h+=`<section class="card"><h3>Genel bakış</h3><div class="yov"><table><tr><th></th>${YOL_MONTHS.map(m=>`<th class="${m===yolM?'on':''}"><button data-ym="${m}">${YOL_AY[+m.slice(5)-1].slice(0,3)}</button></th>`).join('')}<th>Bitiş</th></tr>`;
   YOL_ROWS.forEach(r=>{h+=`<tr><td colspan="${YOL_MONTHS.length+2}" class="yg">${r.g}</td></tr>`;
     r.ks.forEach(k=>{const us=U[k].filter(u=>!u.cust);if(!U[k].length)return;
       const left=us.filter(u=>!u.done),planned=left.filter(u=>yol.a[u.key]),lastM=planned.map(u=>yol.a[u.key]).sort().pop();
       const fin=!us.length?U[k].length+' konu':!left.length?'<span class="ok">✓ bitti</span>':planned.length===left.length?`<b>${YOL_AY[+lastM.slice(5)-1]}</b>`:`<span class="mut">${planned.length}/${left.length} planlı</span>`;
-      h+=`<tr style="${cv(k)}"><td class="yn">${esc(NAMES[k])}</td>${YOL_MONTHS.map(m=>{const n=U[k].filter(u=>yol.a[u.key]===m).length;return `<td class="${m===yolM?'on':''}">${n?`<span class="yb" style="opacity:${Math.min(1,.45+n*.12)}">${n}</span>`:''}</td>`}).join('')}<td class="yf">${fin}</td></tr>`})});
+      h+=`<tr style="${cv(k)}"><td class="yn">${esc(NAMES[k])}</td>${YOL_MONTHS.map(m=>{const wk=yolWeeks(m),n=U[k].filter(u=>{const ws=yolWk(u.key);return ws.length?ws.some(x=>wk.some(w=>w.id===x)):yol.a[u.key]===m}).length;return `<td class="${m===yolM?'on':''}">${n?`<span class="yb" style="opacity:${Math.min(1,.45+n*.12)}">${n}</span>`:''}</td>`}).join('')}<td class="yf">${fin}</td></tr>`})});
   h+=`</table></div><p class="mut" style="margin:6px 0 0">Kutudaki sayı o ay planlanan konu sayısı. Bitiş: kalan bütün konular planlandıysa son ayı gösterir.</p></section>`;
   h+=`<div class="ymon">${YOL_MONTHS.map(m=>`<button class="${m===yolM?'on':''}" data-ym="${m}">${yolMName(m)}</button>`).join('')}</div>`;
   // hafta panosu
