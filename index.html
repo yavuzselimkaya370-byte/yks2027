@@ -750,7 +750,8 @@ const yolDay=d=>d.getDate()+' '+YOL_AY[d.getMonth()].slice(0,3);
 function yolUnits(k){
   if(k==='paragraf'){const ts=ptests(),done=new Set((prog.paragraf||{}).t||[]);
     return BK('paragraf').sec.map(s=>{const t=ts.filter(x=>x.s.id===s.id);return {key:'paragraf|'+s.id,n:s.sh,sub:t.length+' test',t:t.length,q:t.reduce((a,x)=>a+x.q,0),v:0,days:0,done:t.every(x=>done.has(x.id)),part:t.some(x=>done.has(x.id))}})}
-  const c=CAMPS.find(x=>x.k===k);if(!c)return [];
+  const c=CAMPS.find(x=>x.k===k);
+  if(!c){const d=typeof CIK!=='undefined'&&CIK.dersler[k];if(!d)return [];const U=[];d.rows.forEach(r=>{let u=U.find(x=>x.key===k+'|'+r[0]);if(!u){u={key:k+'|'+r[0],n:r[0].toLocaleLowerCase('tr').replace(/(^|\s)\S/g,m=>m.toLocaleUpperCase('tr')).replace(/ Ve /g,' ve '),sub:'',t:0,q:0,v:0,days:0,done:false,part:false,ks:[]};U.push(u)}u.ks.push(r[1])});U.forEach(u=>{u.sub=u.ks.length+' konu';delete u.ks});return U}
   const perItem=['abiy','aytgeo','tytgeo'].includes(k),out=[],idx={};
   c.items.forEach(it=>{if(it.u==='Tekrar')return;const nm=perItem?(k==='abiy'?it.u:it.l):it.u,key=k+'|'+nm;
     let u=idx[key];if(!u){u=idx[key]={key,n:nm,sub:'',t:0,q:0,v:0,days:0,items:[],lab:k==='abiy'?it.l:''};out.push(u)}
@@ -876,7 +877,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-cik]');if(
 
 try{localStorage.removeItem('lockscr')}catch(e){}
 /* boot */
-const BUILD='1798023808';
+const BUILD='1798023941';
 function goVersion(v){const u=new URL(location.href);u.searchParams.set('v',v);try{if(sessionStorage.getItem('yks_tried')===v)return;sessionStorage.setItem('yks_tried',v)}catch(e){}location.replace(u.toString())}
 async function checkUpdate(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=String((await r.json()).build||'');if(!v||v===BUILD)return;
   if(!timer)return goVersion(v);
